@@ -3630,13 +3630,14 @@ DATA.routes.forEach((p,i)=>{
 function traffic(dt){
  for(let car of fleet){
   if(car.north&&z> -275)continue;
-  let {s,path,speed,top}=car,[u,b,a,limit]=busTraffic.giveWay(car,dt);
+  let [u,b,a,limit]=busTraffic.giveWay(car,dt);
+  const {s,path,speed,top}=car;
   let target=top/(1+abs(sin(path.point(s+9)[2]-a))*1.65);
   function yieldTo(X,Z,gap){
    const ahead=(X-u)*sin(a)-(Z-b)*cos(a),across=(X-u)*cos(a)+(Z-b)*sin(a);
    if(ahead>0&&ahead<25&&abs(across)<1.92)target=min(target,max(0,(ahead-gap)*1.15))
   }
-  if(!ride)yieldTo(x,z,5.6);
+  if(!ride)yieldTo(x,z,car.waitBehind>=.65&&!car.passLeft?9:5.6);
   if(parked)yieldTo(parked[0],parked[1],5.6);
     // Opposing lanes pass each other. At a crossing only one car yields.
   for(let other of fleet){
@@ -4436,8 +4437,12 @@ const busTraffic=(()=>{
   const [u,b,a]=car.path.point(s);
   return [u+offset*cos(a),b+offset*sin(a),a]
  }
+ function clearLane(u,b,a){
+  return drivingSurface.terrain(u,b)===2&&!walkers.some(w=>w.safe&&touches(u,b,a,...w.safe,.65))
+ }
  function clearShoulder(car,p){
   const [u,b,a]=p;
+  if((car.passLeft||car.pull<0)&&!clearLane(u,b,a))return false;
   if(blocked(u,b)||bridges.some(s=>dist(s,u,b)<s.w/2+1.3))return false;
   if(!ride&&touches(u,b,a,x,z,parked?.35:1.02,parked?0:2.31,yaw))return false;
   if(parked&&touches(u,b,a,...parked.slice(0,2),1.02,2.31,parked[2]))return false;
@@ -4448,6 +4453,44 @@ const busTraffic=(()=>{
   }
   return !fleet.some(o=>o!==car&&o.pos&&touches(u,b,a,...o.pos,.94,2.14,o.heading))
  }
+ // A stopped player may need room to reverse. Retreat along the original route,
+ // then hold the gap until the player moves or a clear pass opens on the left.
+ function makeRoom(car,dt,u,b,a){
+  const dx=x-u,dz=z-b,along=dx*sin(a)-dz*cos(a),side=dx*cos(a)+dz*sin(a);
+  if(car.passLeft&&!ride&&!parked&&along>=-6&&along<=12&&abs(side)<4)return car.passLeft;
+  if(ride||parked||abs(v)>1.2||along<0||along>12||abs(side)>3.1){
+   car.waitBehind=0;car.backed=0;car.passLeft=0;return 0
+  }
+
+  if(car.speed>1.2||abs(side)>2.25)return 0;
+  car.waitBehind=(car.waitBehind||0)+dt;
+  if(car.waitBehind<.65)return 0;
+  const clear=(p,margin)=>{
+   const [U,B,A]=p;
+   return clearLane(U,B,A)&&clearShoulder(car,p)&&
+    !active.some(bus=>overlaps(bus.pose,p))&&
+    !fleet.some(o=>o!==car&&o.pos&&touches(U,B,A,...o.pos,1.14,2.14+margin,o.heading))
+  };
+  if(along<8.7&&(car.backed||0)<4.2&&car.s>2&&!car.pull){
+   const step=min(1.45*dt,car.s,4.2-(car.backed||0));
+   if(clear(carPose(car,car.s-step),.8)&&clear(carPose(car,car.s-1),.8)){
+    car.speed=0;car.s-=step;car.safeS=car.s;
+    car.backed=(car.backed||0)+step;
+    return 0
+   }
+  }
+  if(car.waitBehind<3.5||side<.85||along<5||abs(v)>.15||cos(yaw-a)<.8||car.pull||
+     car.s+19>=car.path.length||active.some(bus=>hypot(bus.pose[0]-u,bus.pose[1]-b)<55))return 0;
+  // Do not initiate a pass into approaching traffic or through a sharp bend.
+  if(fleet.some(o=>o!==car&&o.pos&&hypot(o.pos[0]-u,o.pos[1]-b)<52&&
+      cos(o.heading-a)<.6&&(o.pos[0]-u)*sin(a)-(o.pos[1]-b)*cos(a)>0))return 0;
+  const offset=side-2.85;
+  for(let i=0;i<=18;i++){
+   const p=carPose(car,car.s+i,offset);
+   if(cos(p[2]-a)<.97||!clear(p,.5))return 0
+  }
+  car.passLeft=offset;return offset
+ }
  function giveWay(car,dt){
   const {s,speed}=car,[u,b,a]=car.path.point(s);
   let want=0,limit=Infinity;
@@ -4457,7 +4500,7 @@ const busTraffic=(()=>{
    const along=dx*sin(a)-dz*cos(a),across=dx*cos(a)+dz*sin(a),alignment=cos(A-a);
    if(alignment>.78&&along> -48&&along<12&&abs(across)<2.45){
     // Let a faster bus pass, then stay out until its rear clears the car.
-    if(car.pull||along<0&&bus.speed>speed+.4){
+    if(car.pull>0||along<0&&bus.speed>speed+.4){
      want=max(want,clamp(2.93+across,0,3.05));
      if(car.pull>2.35)limit=min(limit,3)
     }
@@ -4471,6 +4514,10 @@ const busTraffic=(()=>{
      limit=min(limit,max(0,ahead-5.6))
    }
   }
+  if(!want&&(car.waitBehind||car.passLeft||(!ride&&!parked&&abs(x-u)<15&&abs(z-b)<15))){
+   want=makeRoom(car,dt,u,b,a);
+   if(want<0)limit=min(limit,3.2)
+  }
   // Reserve space a car length ahead before committing to the shoulder.
   if(want&&(!clearShoulder(car,carPose(car,s,want))||
       !clearShoulder(car,carPose(car,s+max(5,speed),want))))want=0;
@@ -4478,9 +4525,9 @@ const busTraffic=(()=>{
   if(offset!==old){
    const p=carPose(car,s,offset);
    if(clearShoulder(car,p)&&!carBlocked(carPose(car,s),p))car.pull=offset;
-   else if(old>.1&&want<old)limit=0
+   else if(abs(old)>.1)limit=0
   }
-  const pose=carPose(car,s);
+  const pose=carPose(car,car.s);
   for(const bus of active){
    if(abs(bus.pose[0]-u)>42||abs(bus.pose[1]-b)>42||overlaps(bus.pose,pose))continue;
    for(let d=.35;d<speed*speed/14+6;d+=.75){
