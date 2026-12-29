@@ -213,9 +213,9 @@ function retailSites(){
   const site={id,x,z,a,width,label,color,wall,kind,title,point,depth,stalls:[]};
   sites.push(site);return site
  }
- face(142.89,169,2205,89,36,'Thon Senter Eidsvoll','#8d2038','#ad8971','mall','Extra · Thon Senter',33);
+ face(142.89,169,2205,89,36,'Thon Senter Eidsvoll','#8d2038','#423d39','mall','Thon Senter Eidsvoll',33);
  face(142.89,177.25,2240.7,116.3,37,'Extra','#b52324','#ad8971','gallery','',14);
- face(142.89,130,2166.5,205.8,50,'Thon Senter Eidsvoll','#8d2038','#ad8971','gallery');
+ face(142.89,108,2182.35,-64.4,8,'Thon Senter Eidsvoll','#343435','#423d39','gallery','',13);
  face(290.62,271.7,2210.8,-65,39,'KIWI',green,graphite,'grocery','KIWI Råholt',13);
  face(-54.24,-21.4,1746.6,112.2,32,'KIWI',green,graphite,'grocery','KIWI Råholthallen',15);
  face(876.48,856.3,4750,-87.35,46,'KIWI',green,graphite,'grocery','KIWI Dal',19);
@@ -225,7 +225,9 @@ function retailSites(){
  face(822.11,810.35,4277.85,-75,15,'Esso','#22498b','#d5d6d4','fuel','Esso Solum',25);
  face(348.14,357.5,2384,105,17,'BilXtra','#13346a','#586171','trade','',11);
  face(369.28,376.2,2465,104,23,'Avocado','#366843','#aaa59a','shop','',9);
- face(175.34,184.5,2160,116.5,31,'Nio','#433931','#97674e','cafe','',12);
+ face(175.34,184.5,2160,116.5,34,'Nio','#433931','#b6b2ab','bank','',15);
+ face(142.89,125,2169,205.8,40,'','','','parking','',18);
+ face(142.89,113.5,2194,-64.4,32,'','','','parking','',18);
  return sites
 }
 const retail=retailSites();
@@ -243,7 +245,7 @@ function paintRetail(c,X,Z,all=false){
    c.fillRect(t-1.51,d-2.5,.12,5);c.fillRect(t+1.39,d-2.5,.12,5);
    c.fillRect(t-1.5,d-2.5,3,.12)
   }
-  for(let d=3;d<Math.min(depth,16);d+=.85)c.fillRect(-1.42,d,2.84,.43);
+  if(kind!=='parking')for(let d=3;d<Math.min(depth,16);d+=.85)c.fillRect(-1.42,d,2.84,.43);
   c.restore()
  }
 }
@@ -251,9 +253,10 @@ function planRetail(){
  for(const site of retail){
   const {width,depth,point,kind}=site;
   if(kind==='fuel')continue;
-  for(let d=site.id===-54.24||kind==='mixed'?12:6.8;d+2.5<depth;d+=12){
+  for(let d=kind==='parking'?15:site.id===-54.24||kind==='mixed'?12:6.8;d+2.5<depth;d+=12){
    for(let j=-8;j<=8;j++){
     const t=j*3;
+    if(kind==='parking'&&(j>=4||j<=-5))continue;
     if(!j||Math.abs(t)+1.6>width/2)continue;
     const [u,b]=point(t,d);
     if(segments.some(r=>Math.abs(r.z-b)<r.len+7&&dist(r,u,b)<r.w/2+2.2))continue;
@@ -272,7 +275,9 @@ function buildRetail(){
   function board(text,t,h,d,W,H,col){
    const [u,b]=point(t,d);sign(text,u,Y+h,b,W,H,col,a)
   }
-  const h=tall?6.8:4.92,canopy=mall?4:2.55;
+  if(kind==='bank'||kind==='parking'){ /* Wall geometry follows the actual footprint in thonShell. */ }
+  else if(tall)buildThon(o,part,board);else{
+  const h=4.92,canopy=2.55;
   part(0,h/2-.38,.02,w,h+.88,.35,ink);
   part(0,h-.56,.28,w,1.58,.35,color);
   part(0,h+.27,.25,w+.16,.15,.62,metal);
@@ -286,7 +291,7 @@ function buildRetail(){
    part(t,2.87,.29,step-.11,.81,.04,'#6e91a4');
    part(t,1.07,.3,step-.11,.12,.04,color);
    part(t,1.72,.35,.052,3.2,.08,ink);
-   if(tall)part(t,4.47,.22,step-.1,1.86,.07,'#526f81')
+
   }
   function graphitePanel(i){return i%2?'#6a7074':'#43494e'}
   part(0,1.37,.32,3.3,2.8,.36,ink);
@@ -299,18 +304,7 @@ function buildRetail(){
   part(0,3.36,canopy/2,8.24,.29,canopy,ink);
   for(let j=-3;j<=3;j++)part(j,3.19,canopy-.54,.63,.035,.16,'#fff4d3');
   board(o.title?'INNGANG':label,0,2.96,.56,3.1,.51,color);
-  if(mall){
-   for(let s of [-1,1])for(let i=0;i<12;i++)part(s*(4.4+i*.21),4.6,.61,.125,7.65,.34,wood);
-   part(0,6.98,.67,12,2.76,.72,'#3b3031');
-   board(label,0,7.02,1.05,11.8,2.18,'#8d2038');
-   board('NORMAL',11,4.52,.49,5.4,1.25,'#007771');
-   board('Jernia',-11,4.52,.49,5.4,1.25,'#265780');
-   for(let s of [-1,1]){
-    part(s*8,.32,3.1,4.4,.64,1.16,'#77746b');
-    for(let i=-3;i<=3;i++)add(...shrub(s*8+i*.54),.86,.79,.92,i%2?'#597541':'#6a8046',a,ball)
-   }
-   function shrub(t){const [u,b]=point(t,3.1);return [u,Y+.88,b]}
-  }else{
+  {
    if(o.id!==876.48)board(label,0,h-.54,.47,Math.min(w*.66,label.length*.85+1.8),1.42,color);
    if(kind==='power'){
     part(17,4.4,.48,23,1.63,.26,'#28528a');
@@ -319,7 +313,7 @@ function buildRetail(){
     for(let t=-3;t<=3;t++)part(17+t,1.6,.65,.07,3.2,.1,metal);
     part(17,3.33,1.2,7,.22,2.55,ink)
    }
-   if(kind==='gallery')for(let s of [-1,1])part(s*(w*.5-2),3.1,.6,.48,7.8,.57,wood);
+
    if(kind==='mixed'){
     part(0,7.84,-.32,w+.22,5.72,1.05,'#bb9b81');
     part(0,10.78,-.28,w+.44,.2,1.55,ink);
@@ -391,10 +385,11 @@ function buildRetail(){
     }
    }
   }
+  }
   for(const [t,d] of o.stalls){
-   if(Math.abs(t)<=4||Math.abs(t/3+Math.round(d))%3!==0)continue;
+   if(kind!=='parking'&&(Math.abs(t)<=4||(tall?Math.abs(t/3+Math.round(d))%4===0:Math.abs(t/3+Math.round(d))%3!==0)))continue;
    const [u,b]=point(t,d);
-   if(houses.some(([X,Z,W,D,A])=>Math.abs((u-X)*cos(A)+(b-Z)*sin(A))<W/2+2.4&&Math.abs((b-Z)*cos(A)-(u-X)*sin(A))<D/2+2.4))continue;
+   if(kind!=='parking'&&houses.some(([X,Z,W,D,A])=>Math.abs((u-X)*cos(A)+(b-Z)*sin(A))<W/2+2.4&&Math.abs((b-Z)*cos(A)-(u-X)*sin(A))<D/2+2.4))continue;
    const y=elev(u,b)-Y,paint=['#abb7c4','#8c3737','#ede8de','#364452'][Math.abs(t/3)%4];
    part(t,y+.63,d,1.84,.68,4.26,paint);part(t,y+1.16,d,1.69,.56,2.61,ink);part(t,y+1.46,d,1.72,.1,2.64,paint);
    for(let s of [-1,1]){
@@ -406,6 +401,101 @@ function buildRetail(){
    for(const r of [-1.32,0,1.32])fixed(...point(t,d+r),.88)
   }
  }
+}
+
+// Street-facing entrance, grocery wing and lower Gladbakkvegen corner.
+function thonShell(p,ground){
+ const base=ground(169,2205),dark='#393433',stone='#b6b2ab',jet='#24282e';
+ const split=[144.6,2159.56],join=[157.8,2186];
+ commercial([...p.slice(0,9),join,split,p[0]],13.4,dark,()=>base,true);
+ const outer=[191.75,2175.36],north=[176.69,2144.58];
+ commercial([join,p[8],outer,north,split,join],10.3,stone,()=>base,true);
+ function side([x,z],[X,Z],type){
+  const l=hypot(X-x,Z-z),a=Math.atan2(z-Z,X-x),c=cos(a),s=sin(a);
+  const part=(t,y,d,w,h,b,color)=>add(x+t*c+d*s,base+y,z-t*s+d*c,w,h,b,color,-a);
+  const name=(text,t,y,w,h,color)=>sign(text,x+t*c+.51*s,base+y,z-t*s+.51*c,w,h,color,a);
+  const wing=type==='bank'||type==='end',front=type==='main',back=type==='back'||type==='corner';
+  const top=wing?10.3:front?16.8:13.4;
+  part(l/2,1,.08,l,6,.29,back?'#ebe9e3':stone);
+  if(wing){
+   part(l/2,4.8,.12,l,10.8,.26,stone);
+   for(let y of [3.25,4.15,5.05,7.65,8.55,9.45])part(l/2,y,.27,l,.035,.04,'#918f8b');
+   for(let t=1;t<l;t+=2){
+    part(t,6.35,.29,1.94,1.91,.09,jet);part(t,6.35,.35,1.75,1.68,.05,'#52616a');
+    part(t,1.39,.29,1.93,2.81,.09,'#465761');part(t,1.95,.36,1.89,.93,.055,'#778990')
+   }
+   if(type==='bank'){
+    name('SpareBank 1 Østlandet',18,3.89,9.5,.98,'#475565');name('Asia · Sushi',4,3.89,4.3,1,'#213963');name('Nio',29,3.89,4,1,jet);
+    name('Tannlegesenter',27,8.55,5.5,1,'#2b5484');
+    for(let t of [14,18]){part(t,11,-5,1,1.5,2,jet);part(t,12,-5,.14,3.4,.14,jet)}
+   }
+  }else{
+   part(l/2,8.55,.12,l,9.7,.22,dark);
+   for(let i=.13;i<l;i+=.29)part(i,8.54,.26,.09,9.6,.12,i%4<2?'#514946':'#484440');
+   if(!front)for(let t=6;t<l-2;t+=10)for(let q of [0,1.67]){
+    part(t+q,9,.34,.89,4.31,.1,jet);part(t+q,9,.41,.71,4.05,.07,'#45626b');part(t+q,9,.46,.72,.21,.04,jet)
+   }
+   if(back){
+    for(let j=0;j<5;j++){
+     const u=type==='back'?l-1.4-j*2:1.4+j*2;
+     part(u,-.65,.31,1.93,6.17,.15,'#445764');
+     part(u,1.74,.42,1.88,1.08,.07,'#788990')
+    }
+    const t=type==='back'?l-2:2;
+    name('THON',t,10.1,3.6,1.84,jet);name('SENTER',t,8.78,3.6,.84,jet);
+    name('MOVA',l/2,3,4.5,1.12,jet)
+   }
+   if(front){
+    part(l/2,14.99,-3.8,l,3.62,8.4,stone);
+    for(let y=13.4;y<16.7;y+=.84)part(l/2,y,.43,l,.04,.04,'#98958f');
+    part(27,9,.48,10.5,4.6,.22,jet);
+    for(let i=0;i<6;i++)part(22.75+i*1.7,9,.63,1.62,3.84,.07,'#546e7b');
+    part(27,7.28,.94,10.34,1.17,.16,'#8ea5aa');
+    for(let i=0;i<=10;i++)part(22+i,7.29,1,.06,1.22,.14,jet)
+   }
+  }
+  part(l/2,top,-.02,l+.1,.15,1,jet)
+ }
+ side(p[0],p[1],'corner');side(p[1],p[2],'plain');side(p[5],p[6],'plain');
+ side(p[6],p[7],'extra');side(p[7],p[8],'main');side(p[8],outer,'end');side(outer,north,'bank');side(north,split,'end');side(split,p[0],'back')
+}
+function buildThon(o,part,board){
+ const main=o.kind==='mall',extra=o.label==='Extra',ink='#242932',gold='#c69759',w=main?37:extra?38:8;
+ const offset=elev(169,2205)-elev(o.x,o.z);
+ for(let i=0;i<Math.floor(w/2);i++){
+  const t=i*2-w/2+1;
+  part(t,1.48,.42,1.96,3.91,.16,'#364753');
+  part(t,2.31,.53,1.88,1.44,.06,'#748e9e');
+  part(t,.73,.53,1.87,.55,.07,extra?'#b32923':'#657783')
+ }
+ if(main){
+  const h=13.2+offset;
+  for(let j=-2;j<=2;j++){
+   part(j*1.54,h/2,.62,1.48,h,.15,'#547281');
+   for(let k=4;k<h;k+=2.34)part(j*1.54,k,.74,1.57,.1,.11,ink)
+  }
+  board('THON  SENTER  EIDSVOLL',1,15.03+offset,.63,24,2.24,'#464746');
+  const spot=[ [23,26],[24,23],[24,27],[12,25],[10,27],[10,24],[9,11] ].find(([t,d])=>{
+   const [x,z]=o.point(t,d);
+   return !segments.some(r=>Math.abs(r.z-z)<r.len+9&&dist(r,x,z)<r.w/2+2.7)
+  });
+  if(spot){
+  const [u,v]=spot,b=elev(...o.point(u,v))-elev(o.x,o.z);
+  part(u,b+5.3,v,4.5,10.6,1.5,ink);
+  fixed(...o.point(u,v),2.14);
+  ['THON','Extra','NORMAL','Jernia','MIX','Kid'].forEach((n,i)=>board(n,u,b+9.45-i*1.36,v+.8,4.24,1.15,[ink,'#ac2727','#18776f','#2a4c7c','#5a353a','#69625c'][i]))
+  }
+ }else if(extra){
+  board('EXTRA',8,9.08+offset,.61,6.7,1.85,'#a12524');board('7–23',8,7.57+offset,.61,3,.96,'#7a551d')
+ }
+ for(const s of [-1,1]){
+  part(s*.83,1.44,.87,1.63,2.95,.15,gold);
+  part(s*.83,1.43,.98,1.46,2.74,.08,'#324a54');
+  part(s*.18,1.36,1.06,.06,1.05,.08,'#d6dad6');
+  part(s*3.39,1.85,2.78,.12,3.83,.14,gold);fixed(...o.point(s*3.39,2.78),.16)
+ }
+ part(0,3.55,1.75,7.36,.13,2.95,'#65818a');part(0,3.67,3.19,7.44,.22,.14,gold);
+ board('INNGANG',0,3.13,1.1,3.55,.5,ink)
 }
 
 // Trondheimsvegen frontage, local +d points towards the street.
@@ -1956,6 +2046,8 @@ for(let [x,z,w,d,a,k,manor,outline,roofH] of rows){
   commercial(outline,5.65,'#666f73',groundY,true);continue
  }
  if(x===299.27&&z===2266.35)continue; // Custom model in kebab.js
+ if(x===175.34)continue; // Included in the two-storey shopping centre wing.
+ if(x===142.89){thonShell(outline,groundY);continue}
  const site=retail.find(o=>o.id===x&&abs(o.z-z)<90);
  if(site){commercial(outline,max(H,5.3),site.wall,groundY,true);continue}
  if(business){commercial(outline,H,wall,groundY);continue}
