@@ -1491,7 +1491,7 @@ function sportBuildings(x,outline){
 const schoolYard=[[-203.5,1962.31],[-188.35,1955.29],[-184.54,1963.42],[-166.29,1963.54],[-163.25,1969.89],[-193.38,1984.03]];
 const schoolShell=[[-171.32,1914.19],[-203.23,1929],[-194.05,1948.83],[-198.03,1950.61],[-207.15,1931.01],[-239.01,1945.82],[-225.97,1973.53],[-224.56,1976.72],[-207.54,2013.55],[-156.72,1989.83],[-163.74,1974.79],[-161.42,1973.79],[-154.45,1988.71],[-139.74,1981.92],[-150.42,1958.97],[-147.04,1957.41],[-150.14,1950.84],[-153.51,1952.4],[-171.32,1914.19]];
 function schoolBuilding(outline,main){
- const Y=27.1,H=main?4.85:8.65,dark='#364753',trim='#c4ced0';
+ const Y=schoolFront.y,H=main?4.85:8.65,dark='#364753',trim='#c4ced0';
  const shape=p=>p.map(([x,z])=>new T.Vector2(x,z));
  const outer=shape(outline.slice(0,-1)),holes=main?[shape(schoolYard)]:[];
  const triangles=T.ShapeUtils.triangulateShape(outer,holes),points=outer.concat(...holes);
@@ -1524,9 +1524,35 @@ function schoolBuilding(outline,main){
  if(main)schoolEntrance(Y,H)
 }
 
+// Use the same local axes and tread dimensions for the mesh and the player's feet.
+const schoolFront={x:-154.45,z:1988.71,a:-.433,y:27.1,landing:.165,run:.41,rise:.148};
+function schoolLocal(X,Z){
+ const {x,z,a}=schoolFront;
+ return [(X-x)*cos(a)+(Z-z)*sin(a),(Z-z)*cos(a)-(X-x)*sin(a)]
+}
+function schoolFloor(X,Z){
+ if(abs(X+154)>43||abs(Z-1989)>40)return;
+ const [t,d]=schoolLocal(X,Z),{y,landing,run,rise}=schoolFront;
+ if(t>=-22.5&&t<=2.5&&d>=0&&d<=4.53)return y+(d<=4?.595:.41);
+ if(t>=-29&&t<=17&&d>=0&&d<=18)return y+landing;
+ if(t>=-10&&t<=4&&d>18&&d<18+8*run)return y+.16-rise*Math.floor((d-18)/run)
+}
+// The recessed doors close a gap between the two mapped wings.
+function schoolDoor(X,Z,margin){
+ const [t,d]=schoolLocal(X,Z);
+ return t>=-3.3-margin&&t<=8+margin&&d>=-.6-margin&&d<=(t<0?.45:.8)+margin
+}
+function schoolBarrier(X,Z,walking){
+ if(abs(X+154)>43||abs(Z-1989)>40)return false;
+ const [t,d]=schoolLocal(X,Z);
+ if(!walking)return t>-30&&t<18&&d>0&&d<(abs(t+3)<8?22.5:19);
+ return (abs(d-17.85)<.5&&abs(t+3)>6.8&&abs(t+3)<17.25)||
+  (abs(d-22)<.3&&abs(t+3)>2&&abs(t+3)<16)|| schoolDoor(X,Z,.32)
+}
+
 function schoolEntrance(Y,H){
- const A=-.433,stone='#b6aa96',edge='#464947',metal='#9ca3a3';
- const pt=(t,d)=>[-154.45+t*cos(A)-d*sin(A),1988.71+t*sin(A)+d*cos(A)];
+ const {x:X,z:Z,a:A,run,rise,landing}=schoolFront,stone='#b6aa96',edge='#464947',metal='#9ca3a3';
+ const pt=(t,d)=>[X+t*cos(A)-d*sin(A),Z+t*sin(A)+d*cos(A)];
  function B(t,d,h,w,D,height,col){
   const [x,z]=pt(t,d);add(x,Y+h,z,w,height,D,col,A)
  }
@@ -1560,13 +1586,13 @@ function schoolEntrance(Y,H){
  for(const t of [-2.32,-.88])B(t,.37,2,1.32,.15,3.15,'#273841');
  B(-10,2,.48,25,4,.23,metal);
  B(-10,4.25,.29,25,.56,.24,stone);
- B(-6,9,-.69,46,18,1.71,'#96918a');
- for(let j=0;j<8;j++)B(-3,18.18+j*.41,-.63-j*.074,14,.43,1.58-j*.148,stone);
+ B(-6,9,landing-.855,46,18,1.71,'#96918a');
+ for(let j=0;j<8;j++)B(-3,18+(j+.5)*run,-.63-j*rise/2,14,run+.01,1.58-j*rise,stone);
  for(const t of [-15,9]){
   B(t,17.85,-.58,10,.49,1.83,stone);
   for(let j=-4;j<=4;j+=2)fixed(...pt(t+j,17.85),.28)
  }
- for(const t of [-12,1]){
+ for(const t of [-12,6]){
   for(let j=-6;j<=6;j+=2){
    const y=elev(...pt(t+j,22))-Y;
    B(t+j,22,y+.39,.07,.07,.96,metal)
@@ -1574,8 +1600,8 @@ function schoolEntrance(Y,H){
   B(t,22,elev(...pt(t,22))-Y+.79,12.1,.08,.08,metal)
  }
  const wheel=new T.TorusGeometry(.326,.037,5,16);
- for(let i=0;i<14;i++){
-  const t=-18+i*1.65,d=22.56+i%2*.19,[x,z]=pt(t,d),y=elev(x,z);
+ for(let i=0;i<16;i++){
+  const t=-18+i*1.65+(i>=8?5:0),d=22.56+i%2*.19,[x,z]=pt(t,d),y=elev(x,z);
   for(const off of [-.56,.56]){
    const [u,b]=pt(t,d+off);add(u,y+.35,b,1,1,1,edge,A+PI/2,wheel)
   }
@@ -1623,7 +1649,7 @@ function campusPaving(ctx){
  pave([[-102,1806],[-98,1801],[-61,1829],[-65,1835]]);
  pave([[-208,2013],[-139,1981],[-128,2000],[-199,2033]]);
  ctx.save();ctx.translate(-154.45,1988.71);ctx.rotate(-.433);
- ctx.fillRect(-21,17,32,8);ctx.restore();
+ ctx.fillRect(-21,17,35,8);ctx.restore();
  ctx.beginPath();ctx.moveTo(-145,1994);ctx.lineTo(-113,2019.7);
  ctx.setLineDash([]);ctx.lineWidth=3.2;ctx.strokeStyle='#898886';ctx.stroke();
  ctx.fillStyle='#e2e0d8';
@@ -2145,7 +2171,7 @@ const depot=(()=>{
  }
  function walkHeight(X,Z){
   let h=level(X,Z,previous);
-  return h===undefined?height(X,Z):h
+  return h??schoolFloor(X,Z)??height(X,Z)
  }
  function move(X,Z){previous=level(X,Z,previous)}
  function reset(){previous=undefined}
@@ -5012,7 +5038,19 @@ document.querySelectorAll('[data-key]').forEach(b=>{
  b.onpointerdown=e=>{b.classList.add("active");b.setPointerCapture(e.pointerId);keys[b.dataset.key]=true};
  b.onlostpointercapture=b.onpointercancel=()=>{b.classList.remove("active");keys[b.dataset.key]=false}
 });
+function insideOutline(X,Z,outline,margin){
+ let inside=false;
+ const rings=outline===schoolShell?[outline,schoolYard]:[outline];
+ for(const ring of rings)for(let j=0;j<ring.length;j++){
+  let [l,t]=ring[(j+ring.length-1)%ring.length],[r,q]=ring[j],dx=r-l,dz=q-t;
+  let m=clamp(((X-l)*dx+(Z-t)*dz)/(dx*dx+dz*dz||1),0,1);
+  if(hypot(X-l-m*dx,Z-t-m*dz)<margin)return true;
+  if((t>Z)!==(q>Z)&&X<l+dx*(Z-t)/dz)inside=!inside
+ }
+ return inside
+}
 function blocked(X,Z){
+ if(schoolBarrier(X,Z,!!parked))return true;
  if(depot.blocked(X,Z))return true;
  if(abs(X+46)<(parked?3.9:4.6)&&abs(Z-1481.4)<(parked?2.9:3.7))return true;
  const X0=X,Z0=Z;
@@ -5027,15 +5065,7 @@ function blocked(X,Z){
   if(u===818.27&&b===4257.5)return false;
   if((k==='sports_centre'||['retail','warehouse','industrial','commercial','school'].includes(k)||u===-54.24||u===42.7||u===299.27||u===353.7||u===678.54)&&u!==-260.71&&u!==-156.87){
    if(abs(X-u)>w+d||abs(Z-b)>w+d)return false;
-   let inside=false;
-   const rings=outline===schoolShell?[outline,schoolYard]:[outline];
-   for(const ring of rings)for(let j=0;j<ring.length;j++){
-    let [l,t]=ring[(j+ring.length-1)%ring.length],[r,q]=ring[j],dx=r-l,dz=q-t;
-    let m=clamp(((X-l)*dx+(Z-t)*dz)/(dx*dx+dz*dz||1),0,1);
-    if(hypot(X-l-m*dx,Z-t-m*dz)<1.15)return true;
-    if((t>Z)!==(q>Z)&&X<l+dx*(Z-t)/dz)inside=!inside
-   }
-   return inside
+   return insideOutline(X,Z,outline,1.15)
   }
   if(k==='roof'||u===-156.87)return false;
   let dx=X-u,dz=Z-b;
@@ -5087,7 +5117,9 @@ function camera(){
  let X=x-sin(a)*d,Z=z+cos(a)*d;
  for(let i=1;i<d;i+=.6){
   let u=x-sin(a)*i,b=z+cos(a)*i;
-  if(houses.some(([xx,zz,w,l,r,k])=>k!=="roof"&&xx!==-156.87&&abs(xx-u)<w+l&&abs(zz-b)<w+l&&abs((u-xx)*cos(r)+(b-zz)*sin(r))<w/2+.35&&abs((b-zz)*cos(r)-(u-xx)*sin(r))<l/2+.35)){
+  if(houses.some(([xx,zz,w,l,r,k,,outline])=>outline===schoolShell?
+    abs(xx-u)<70&&abs(zz-b)<70&&(insideOutline(u,b,outline,.35)||schoolDoor(u,b,.35)):
+    k!=="roof"&&xx!==-156.87&&abs(xx-u)<w+l&&abs(zz-b)<w+l&&abs((u-xx)*cos(r)+(b-zz)*sin(r))<w/2+.35&&abs((b-zz)*cos(r)-(u-xx)*sin(r))<l/2+.35)){
     X=x-sin(a)*(i-.6);Z=z+cos(a)*(i-.6);H=3;break
   }
  }
@@ -5118,7 +5150,13 @@ function camera(){
  if(parked){
   if(touches(...parked,cam.position.x,cam.position.z,1.1)||touches(...parked,(cam.position.x+x)/2,(cam.position.z+z)/2,.45))
    cam.position.set(x,y+1.69,z);
-  cam.lookAt(x+sin(a)*3,y+(mode===2?1.52:1.12),z-cos(a)*3);
+  if(mode!==2&&abs(x+180)<90&&abs(z-1960)<90){
+   // Stay below the entrance canopy and keep the avatar framed when backing up to glass.
+   const range=hypot(cam.position.x-x,cam.position.z-z);
+   cam.position.y=min(cam.position.y,y+3.35);
+   const ahead=clamp(range-1.6,0,3);
+   cam.lookAt(x+sin(a)*ahead,y+1.12,z-cos(a)*ahead)
+  }else cam.lookAt(x+sin(a)*3,y+(mode===2?1.52:1.12),z-cos(a)*3);
   $('backCar').textContent='Til bilen · '+Math.round(hypot(x-u,z-b))+' m'
  }else if(mode===2){
   const nose=new T.Vector3(0,1.61,-1.28).applyQuaternion(car.quaternion).add(car.position);
