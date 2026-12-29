@@ -1298,6 +1298,186 @@ function solumWash(){
  }
 }
 
+// Råholthallen and Råholt Bad share a surveyed grid. u runs along the barrel vault.
+function sportBuildings(x,outline){
+ const A=.718,Y=20,c=cos(A),s=sin(A),steel='#41474e',silver='#c6c6bc',red='#a33832',glass='#496b7b';
+ function pt(u,v){return [-97.16+c*u-s*v,1806.35+s*u+c*v]}
+ function box(u,v,h,w,d,H,color,tilt=0){
+  const [X,Z]=pt(u,v);add(X,Y+h,Z,w,H,d,color,A,cube,tilt)
+ }
+ function label(msg,u,v,h,w){
+  const [X,Z]=pt(u,v);sign(msg,X,Y+h,Z,w,1.05,'#24586a',PI/2-A)
+ }
+ function glazing(u,v,n,h){
+  for(let i=0;i<n;i++){
+   const t=v+i*1.78;
+   box(u,t,h, .15,1.75,3.17,i%3===1?'#567686':glass);
+   box(u+.11,t-.87,h,.11,.085,3.3,steel);
+   box(u+.1,t,h+.84,.1,1.78,.07,silver)
+  }
+ }
+ if(x===-108.65){
+  commercial(outline,5.5,'#85827b',()=>Y,true);
+  // Taller pool volume, with a clerestory above the timber-clad base.
+  box(46,74,6.95,49,26,3.1,'#747470');
+  box(46,74,8.55,49.45,26.45,.23,steel);
+  box(46,87.04,6.65,44,.18,1.53,glass);
+  for(let i=0;i<22;i++)box(25+i*2,87.18,6.65,.085,.13,1.62,silver);
+  for(let i=0;i<150;i++)box(20+i*.345,88.8,3.27,.13,.2,4.31,i%2?'#78746d':'#989184');
+  glazing(82.85,62,10,2.57);
+  box(84,69.7,4.42,3.75,20,.29,steel);
+  for(const v of [68.85,70.6]){
+   box(83.05,v,1.8,.18,1.64,3.4,steel);
+   box(83.19,v,1.8,.15,1.45,3.13,'#72919a');
+   box(83.3,v,1.58,.1,1.44,.08,silver)
+  }
+  label('Råholt Bad',85.9,69.7,4.45,6.6);
+  for(const v of [60.1,79.3])box(85.3,v,2.37,.19,.19,4.12,steel);
+  return
+ }
+ commercial(outline,3.12,'#dad8cf',()=>Y,true);
+ // Glazed lobby on the end facing the apartment blocks.
+ box(-.55,15,1.52,1.65,29,5.55,steel);
+ for(let i=0;i<14;i++){
+  box(-1.42,1.6+1.75*i,1.71,.14,1.66,3.65,i%3?'#486073':'#648494');
+  box(-1.55,1.6+1.75*i,1.61,.06,1.68,.09,silver)
+ }
+ box(-1,15,4.14,3.26,29.8,.39,steel);
+ for(let i=0;i<14;i++)fixed(...pt(-1.1,1+i*2.1),.52);
+ const vertices=[],colors=[];
+ function face(col,a,b,d,e){
+  const shade=new T.Color(col);
+  for(const [u,v,h] of [a,b,d,d,e,a]){
+   const [X,Z]=pt(u,v);vertices.push(X,Y+h,Z);colors.push(shade.r,shade.g,shade.b)
+  }
+ }
+ // Circular section with narrow silver and ochre fascia strips on both ends.
+ const top=v=>3.1+Math.sqrt(37*37-(v-26)**2)-Math.sqrt(37*37-26*26);
+ for(let j=0;j<64;j++){
+  const v=52*j/64,w=52*(j+1)/64,h=top(v),k=top(w);
+  face('#393e46',[-.65,v,h],[70.4,v,h],[70.4,w,k],[-.65,w,k]);
+  for(const [u,end] of [[0,-.65],[69.7,70.4]]){
+   face(v<6||v>46?red:v<13||v>39?'#929392':'#e3e0d5',[u,v,3],[u,w,3],[u,w,k],[u,v,h]);
+   for(const [a,b,col] of [[0,.38,'#e4e2d8'],[.38,.6,'#bb9251'],[.6,.75,steel]])
+    face(col,[end,v,h-a],[end,w,k-a],[end,w,k-b],[end,v,h-b])
+  }
+ }
+ const geo=new T.BufferGeometry();
+ geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+ geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.computeVertexNormals();
+ const mesh=new T.Mesh(geo,commercialMaterial);mesh.castShadow=mesh.receiveShadow=true;scene.add(mesh);
+ for(const v of [0,52]){
+  box(34.85,v,1.06,69.8,.34,3.85,'#d6d5cc');
+  box(34.85,v,2.86,70,.44,.44,steel);
+  box(34.85,v,2.5,70,.41,.19,'#be995d');
+  for(let i=5;i<=65;i+=6)box(i,v===0?-.41:52.41,1.34,.46,1.16,2.9,'#817d71')
+ }
+ box(76,25.9,1.6,12.32,43.75,5.42,'#656668');
+ for(let i=0;i<132;i++)box(82.21,4.18+i*.33,2.05,.15,.14,4.45,i%3?'#797879':'#92908b');
+ box(76,26,4.31,12.62,44.15,.21,steel);
+ box(75.5,3.95,1.49,2.43,.22,3.02,red);
+ box(82.35,9,1.47,.25,2.05,3.06,red);
+ box(82.35,15.5,1.5,.25,4.52,3.26,steel);
+ box(76,13,5.42,1.42,1.29,2.25,'#737c84');
+ box(76,13,6.61,1.78,1.62,.43,steel);
+ box(35,-2,1.73,18.61,4.23,4.9,'#6e6a66');
+ box(35,-2,4.27,19,4.56,.22,steel);
+ for(let i=0;i<9;i++)box(27+i*1.78,-4.15,1.75,1.68,.14,3.63,glass);
+ glazing(44.4,-3,2,1.75);
+ label('Råholthallen',44.56,-2,3.85,4);
+ for(let i=0;i<9;i++){
+  const u=27+i*1.53;
+  for(const t of [-.39,.39])box(u+t,-5,.38,.06,.07,.9,steel);
+  box(u,-5,.82,.85,.07,.07,steel)
+ }
+}
+
+// OSM relation 13480188 is a multipolygon and is absent from the simple-way import.
+const schoolYard=[[-203.5,1962.31],[-188.35,1955.29],[-184.54,1963.42],[-166.29,1963.54],[-163.25,1969.89],[-193.38,1984.03]];
+const schoolShell=[[-171.32,1914.19],[-203.23,1929],[-194.05,1948.83],[-198.03,1950.61],[-207.15,1931.01],[-239.01,1945.82],[-225.97,1973.53],[-224.56,1976.72],[-207.54,2013.55],[-156.72,1989.83],[-163.74,1974.79],[-161.42,1973.79],[-154.45,1988.71],[-139.74,1981.92],[-150.42,1958.97],[-147.04,1957.41],[-150.14,1950.84],[-153.51,1952.4],[-171.32,1914.19]];
+function schoolBuilding(outline,main){
+ const Y=27.1,H=main?8.35:9.4,dark='#364753',trim='#c4ced0';
+ const shape=p=>p.map(([x,z])=>new T.Vector2(x,z));
+ const outer=shape(outline.slice(0,-1)),holes=main?[shape(schoolYard)]:[];
+ const triangles=T.ShapeUtils.triangulateShape(outer,holes),points=outer.concat(...holes);
+ const verts=[];
+ for(const tri of triangles)for(const index of tri)verts.push(points[index].x,Y+H,points[index].y);
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));geo.computeVertexNormals();
+ const roofMesh=new T.Mesh(geo,new T.MeshLambertMaterial({side:T.DoubleSide,color:'#566067'}));roofMesh.castShadow=true;scene.add(roofMesh);
+ for(const loop of main?[outline,[...schoolYard,schoolYard[0]]]:[outline]){
+  for(let i=1;i<loop.length;i++){
+   const [x,z]=loop[i-1],[u,b]=loop[i],L=hypot(u-x,b-z),a=Math.atan2(b-z,u-x);
+   function B(t,d,y,w,D,h,col){add(x+t*cos(a)-d*sin(a),Y+y,z+t*sin(a)+d*cos(a),w,h,D,col,a)}
+   B(L/2,0,H/2-2,L,.25,H+4,'#707e82');
+   B(L/2,0,H-.14,L+.15,.65,.34,dark);
+   if(L<6)continue;
+   const n=Math.ceil(L/2.7),step=L/n;
+   for(let j=0;j<n;j++){
+    const t=step*(j+.5);
+    for(const h of [1.83,5.84]){
+     B(t,0,h,step-.09,.36,3.16,j%4?'#345975':'#507795');
+     B(t,0,h+1,step,.42,.09,trim);
+     B(t,0,h+1.97,step-.05,.38,.72,['#527a91','#75994f','#627e90','#41858c'][Math.floor(j/3)%4])
+    }
+    B(t-step/2,0,3.95,.085,.46,7.91,dark)
+   }
+   if(main&&loop===outline&&i===13){
+    B(L/2,2,H+.04,L+1.3,6,.5,dark);
+    for(const t of [1,L-1])B(t,4.28,3.94,.27,.27,8.42,trim);
+    B(L/2,.36,1.73,5,.48,3.7,dark);
+    for(const t of [-1,1])B(L/2+t,.62,1.57,1.87,.15,3.09,'#719497');
+    sign('Råholt ungdomsskole',(x+u)/2-5.1*sin(a),Y+7.96,(z+b)/2+5.1*cos(a),11.7,1.16,dark,-a)
+   }
+  }
+ }
+}
+
+// Aisles run perpendicular to Tærudvegen, with a clear cross aisle in the middle.
+function campusSpaces(draw){
+ const a=-.432;
+ for(const [X,Z] of [[-53.86,1950.07],[-31.09,1939.84],[-11.18,1930.44]]){
+  for(const side of [-1,1])for(let j=0;j<5;j++){
+   const d=-6-j*2.86,t=side*5.67;
+   draw(X+t*cos(a)-d*sin(a),Z+t*sin(a)+d*cos(a),a,j,side)
+  }
+ }
+}
+function campusCars(){
+ let i=0;
+ campusSpaces((x,z,a,j,side)=>{
+  if(++i%4===0||i%7===0||i===26)return;
+  const y=elev(x,z),body=['#a33636','#d3d1c7','#293843','#355574','#ba9a50'][i%5];
+  function unit(t,d,h,w,l,H,col,geo){
+   add(x+t*cos(a)-d*sin(a),y+h,z+t*sin(a)+d*cos(a),w,H,l,col,a,geo)
+  }
+  unit(0,0,.62,4.28,1.82,.72,body);
+  unit(0,0,1.19,2.76,1.69,.54,'#253342');
+  unit(0,0,1.49,2.73,1.72,.1,body);
+  for(const s of [-1,1]){
+   unit(-side*2.14,s*.6,.74,.07,.4,.15,'#b32c2b');
+   fixed(x+s*1.24*cos(a),z+s*1.24*sin(a),.96);
+   for(const q of [-1,1])unit(q*1.39,s*.86,.35,.7,.3,.7,'#252627',ball)
+  }
+ })
+}
+function campusPaving(ctx){
+ ctx.save();
+ function pave(p){ctx.beginPath();path(ctx,p);ctx.fill()}
+ ctx.fillStyle='#96938c';
+ pave([[-38,1862],[-29,1869],[-68,1912],[-89,1925],[-93,1920],[-68,1894]]);
+ pave([[-97,1806],[-131,1846],[-138,1839],[-104,1800]]);
+ pave([[-102,1806],[-98,1801],[-61,1829],[-65,1835]]);
+ pave([[-208,2013],[-139,1981],[-128,2000],[-199,2033]]);
+ ctx.beginPath();ctx.moveTo(-145,1994);ctx.lineTo(-113,2019.7);
+ ctx.setLineDash([]);ctx.lineWidth=3.2;ctx.strokeStyle='#898886';ctx.stroke();
+ ctx.fillStyle='#e2e0d8';
+ campusSpaces((x,z,a)=>{
+  ctx.save();ctx.translate(x,z);ctx.rotate(a);
+  ctx.fillRect(-2.5,-1.44,5,.1);ctx.fillRect(-2.5,1.38,5,.1);ctx.restore()
+ });
+ ctx.restore()
+}
+
 // Build once. A shared node with three or more arms is an intersection.
 function roadPaint(){
  const nodes=new Map(),circles=new Set();
@@ -1380,7 +1560,7 @@ for(let [p,w,name,bridge,k] of roads)for(let i=1;i<p.length;i++){
  if(bridge&&!(w<3&&abs(x+96)<16&&abs(z-1476)<12)){seg.ya=elev(...p[0]);seg.yb=elev(...p.at(-1));seg.start=p[0];seg.end=p.at(-1);bridges.push(seg)}
 }
 planRetail();
-paintRetail(g,0,0,true);kebab.paint(g);
+campusPaving(g);paintRetail(g,0,0,true);kebab.paint(g);
 const pavedPaths=new Set(DATA.paved.map(i=>roads[i][0]));
 // The game starts inside the courtyard. Widen only its mapped approach.
 const courtEntry=[[-56.02,19.29],[-68.15,28.34],[-79.51,33.35],[-107.08,43.12],[-119.72,48.34]];
@@ -1506,6 +1686,7 @@ function roadDetail(X,Z){
    c.restore();break
   }
  }
+ if(hypot(X+89,Z-1914)<275)campusPaving(c);
  if(hypot(X+26,Z-1767)<180)hallParking(c,retail.find(o=>o.kind==='hall'));
  if(hypot(X-56,Z-1877)<175)sparParking(c);
  if(hypot(X-811,Z-4278)<185)solumAccess(c);
@@ -2761,6 +2942,8 @@ for(let [x,z,w,d,a,k,manor,outline,roofH] of rows){
  if((x===813.47&&z===4248.41)||x===818.27)continue;
  if(x===865.08&&z===4282.2){commercial(outline,3.45,'#e0ddd3',()=>elev(858.6,4283.85),true);continue}
  if(x===-54.24){commercial(outline,4.05,'#444951',()=>elev(-26.335,1766.8),true);continue}
+ if(x===-84.37||x===-108.65){sportBuildings(x,outline);continue}
+ if(outline===schoolShell||x===-237.6){schoolBuilding(outline,outline===schoolShell);continue}
  if(x===42.7){commercial(outline,12.4,'#dddcd5',()=>elev(56.015,1877.09),true);continue}
  if(x===822.11){commercial(outline,3.21,'#e9dece',groundY,true);continue}
  if(x===686.5){commercial(outline,3.73,'#914d37',groundY,true);continue}
@@ -2812,7 +2995,9 @@ for(let [x,z,w,d,a,k,manor,outline,roofH] of rows){
  }
 }
 }
+houses.push([-189.38,1963.87,100,100,0,'school',false,schoolShell,8.35]);
 buildHouses(houses,elev);
+campusCars();
 for(let [X,Z] of [[-47,-4],[-47,30],[-32,28],[-32,-2]]){
  let Y=elev(X,Z),s=Z<13?-1:1;
  for(let j of [-1,1])add(X+j*.85,Y+.22,Z,.12,.52,.48,'#292e2a');
@@ -4678,11 +4863,12 @@ function blocked(X,Z){
 }))return true;
  return houses.some(([u,b,w,d,a,k,,outline])=>{
   if(u===818.27&&b===4257.5)return false;
-  if((['retail','warehouse','industrial','commercial','school'].includes(k)||u===-54.24||u===42.7||u===299.27||u===353.7||u===678.54)&&u!==-260.71&&u!==-156.87){
+  if((k==='sports_centre'||['retail','warehouse','industrial','commercial','school'].includes(k)||u===-54.24||u===42.7||u===299.27||u===353.7||u===678.54)&&u!==-260.71&&u!==-156.87){
    if(abs(X-u)>w+d||abs(Z-b)>w+d)return false;
    let inside=false;
-   for(let j=1;j<outline.length;j++){
-    let [l,t]=outline[j-1],[r,q]=outline[j],dx=r-l,dz=q-t;
+   const rings=outline===schoolShell?[outline,schoolYard]:[outline];
+   for(const ring of rings)for(let j=0;j<ring.length;j++){
+    let [l,t]=ring[(j+ring.length-1)%ring.length],[r,q]=ring[j],dx=r-l,dz=q-t;
     let m=clamp(((X-l)*dx+(Z-t)*dz)/(dx*dx+dz*dz||1),0,1);
     if(hypot(X-l-m*dx,Z-t-m*dz)<1.15)return true;
     if((t>Z)!==(q>Z)&&X<l+dx*(Z-t)/dz)inside=!inside
