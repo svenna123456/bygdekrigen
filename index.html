@@ -1883,6 +1883,47 @@ const nearby=roads.map(([p,w],i)=>{
  let xs=p.map(q=>q[0]),zs=p.map(q=>q[1]);
  return {p,w,paved:pavedPaths.has(p),...markings[i],left:min(...xs),right:max(...xs),top:min(...zs),bottom:max(...zs)}
 });
+// Join roundabouts split across map ways, and close the triangular islands between paired arms.
+const trafficIslands=(()=>{
+ const arcs=nearby.filter(r=>r.rule===2).map(r=>r.p.slice()),rings=[],nodes=new Set();
+ const same=(a,b)=>a[0]===b[0]&&a[1]===b[1];
+ while(arcs.length){
+  const p=arcs.pop();
+  while(!same(p[0],p.at(-1))){
+   const i=arcs.findIndex(q=>same(q[0],p.at(-1))||same(q.at(-1),p.at(-1)));
+   if(i<0)break;
+   const q=arcs.splice(i,1)[0];if(!same(q[0],p.at(-1)))q.reverse();
+   p.push(...q.slice(1))
+  }
+  if(!same(p[0],p.at(-1)))continue;
+  rings.push(p);for(const pt of p)nodes.add(pt.join(','))
+ }
+ const arms=new Map();
+ for(const {rule,p} of nearby){
+  if(rule!==1)continue;
+  const q=nodes.has(p[0].join(','))?p:p.slice().reverse();
+  if(!nodes.has(q[0].join(','))||hypot(q[0][0]-q.at(-1)[0],q[0][1]-q.at(-1)[1])>60)continue;
+  const key=q.at(-1).join(','),other=arms.get(key);
+  if(other&&hypot(q[0][0]-other[0][0],q[0][1]-other[0][1])<24)rings.push(q.concat(other.slice().reverse()));
+  else arms.set(key,q)
+ }
+ return rings.map(p=>{
+  const X=p.map(v=>v[0]),Z=p.map(v=>v[1]);
+  return {p,left:min(...X),right:max(...X),top:min(...Z),bottom:max(...Z)}
+ })
+})();
+// Remove generated trunks from the crossing area before both rendering and collision setup.
+DATA.canopy=DATA.canopy.filter(([X,Z])=>!trafficIslands.some(({p,left,right,top,bottom})=>{
+ if(X<left-2||X>right+2||Z<top-2||Z>bottom+2)return false;
+ let inside=false;
+ for(let j=0,i=p.length-1;j<p.length;i=j++){
+  const [u,b]=p[i],[q,r]=p[j];
+  if((b>Z)!==(r>Z)&&X<u+(q-u)*(Z-b)/(r-b))inside=!inside;
+  const dx=q-u,dz=r-b,t=clamp(((X-u)*dx+(Z-b)*dz)/(dx*dx+dz*dz||1),0,1);
+  if(hypot(X-u-t*dx,Z-b-t*dz)<2)return true
+ }
+ return inside
+}));
 const approaches=[],frontPaths=[];
 for(let [x,z,w,d] of houses){
  if(w*d<45||hypot(x,z)<100||streetProfiles[x.toFixed(2)+','+z.toFixed(2)])continue;
@@ -5176,7 +5217,7 @@ const drivingSurface=(()=>{
  const canvas=document.createElement('canvas');canvas.width=canvas.height=512;
  const c=canvas.getContext('2d',{willReadFrequently:true});
  const toggle=document.createElement('button');$('shopVisits').append(toggle);
- let walks=false,ox=Infinity,oz=Infinity,mask;
+ let walks=false,ox=Infinity,oz=Infinity,mask,verge;
  try{walks=localStorage.getItem('bygdekrigen.sidewalk')==='1'}catch{}
  function label(){toggle.textContent='Kjør på fortau · '+(walks?'På':'Av');toggle.setAttribute('aria-pressed',String(walks))}
  label();toggle.onclick=()=>{
@@ -5211,14 +5252,27 @@ const drivingSurface=(()=>{
   for(const p of approaches)if(abs(p[0][0]-X)<155&&abs(p[0][1]-Z)<155)stroke(p,3.1);
   for(const r of nearby)if(r.w>=3&&r.left<X+136&&r.right>X-136&&r.top<Z+136&&r.bottom>Z-136)stroke(r.p,r.w);
   if(hypot(X-811,Z-4278)<260)solumAccess(c,true);
-  mask=c.getImageData(0,0,512,512).data
+  mask=c.getImageData(0,0,512,512).data;
+  // Separate low-speed margin. Keep the sidewalk toggle and the original road mask intact.
+  c.clearRect(ox,oz,256,256);c.fillStyle=c.strokeStyle='white';
+  const local=r=>r.left<X+140&&r.right>X-140&&r.top<Z+140&&r.bottom>Z-140;
+  for(const r of nearby)if(r.w>=4&&local(r))stroke(r.p,r.w+7);
+  for(const r of trafficIslands)if(local(r)){c.beginPath();path(c,r.p);c.fill()}
+  verge=c.getImageData(0,0,512,512).data
  }
  function value(X,Z){
   if(abs(X-ox-128)>119||abs(Z-oz-128)>119)render(X,Z);
   const i=4*(Math.floor((X-ox)*2)+512*Math.floor((Z-oz)*2));
   return mask[i+3]<115?0:mask[i+1]===0?1:2
  }
- return (X,Z)=>value(X,Z)>=(walks?1:2)
+ function terrain(X,Z){
+  if(value(X,Z)>=(walks?1:2))return 2;
+  const i=4*(Math.floor((X-ox)*2)+512*Math.floor((Z-oz)*2));
+  return verge[i+3]>=115?1:0
+ }
+ const allowed=(X,Z)=>terrain(X,Z)>0;
+ allowed.terrain=terrain;
+ return allowed
 })();
 
 if(matchMedia('(pointer:coarse)').matches||innerWidth<=850){
@@ -5308,11 +5362,19 @@ function drive(dt){
  if(gas)v+=gas*(v*gas<0?14:7.6)*dt;
  v=Math.sign(v)*max(0,abs(v)-dt*(keys[' ']?21:gas?.7:3.2));
  v=clamp(v,-9,(z< -1080?hike.asphalt(x,z):red(x,z)===87)?27:15);
+ // Keep momentum when cutting a corner, but slow down on grass and splitter islands.
+ if(drivingSurface.terrain(x,z)===1)v-=Math.sign(v)*min(max(0,abs(v)-5),dt*12);
  const oldYaw=yaw; yaw+=steer*clamp(v/5,-1,1)*dt*1.78/(1+abs(v)*.029);
  let X=x+sin(yaw)*v*dt,Z=z-cos(yaw)*v*dt;
  const hit=contact(X,Z,yaw,true);
  if(!drivingSurface(X,Z)){
-  yaw=oldYaw;v=0
+  yaw=oldYaw;
+  // Allow steering away from the outer edge even when a queue prevents reversing.
+  if(steer&&abs(v)<1.5){
+   const turn=oldYaw+steer*(gas<0?-1:1)*dt*1.78;
+   if(!contact(x,z,turn))yaw=turn
+  }
+  v=0
  }else if(hit||blocked(X,Z)){
   yaw=oldYaw;
   impact(hit||'Hinder')
