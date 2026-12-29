@@ -397,9 +397,9 @@ function retailSites(){
  face(142.89,177.25,2240.7,116.3,37,'Extra','#b52324','#ad8971','gallery','',14);
  face(142.89,108,2182.35,-64.4,8,'Thon Senter Eidsvoll','#343435','#423d39','gallery','',13);
  face(290.62,271.7,2210.8,-65,39,'KIWI',green,graphite,'grocery','KIWI Råholt',13);
- face(-54.24,-21.4,1746.6,112.2,32,'KIWI',green,graphite,'grocery','KIWI Råholthallen',15);
+ face(-54.24,-26.335,1766.8,22.15,24,'KIWI',green,graphite,'hall','KIWI Råholthallen',18);
  face(876.48,856.3,4750,-87.35,46,'KIWI',green,graphite,'grocery','KIWI Dal',19);
- face(42.7,51,1844,114,28,'SPAR','#176147','#ceb399','mixed','SPAR Råholt',16);
+ face(42.7,56.015,1877.09,24.14,18,'SPAR','#bd2534','#e5e4df','mixed','SPAR Råholt',23);
  face(-36.76,-30.5,1614,91,58,'POWER','#ec6427','#37393c','power','',21);
  face(772.46,788,4774.3,180,20,'Montér','#235592','#515861','trade','',22);
  face(822.11,824.48,4282,14.9,25,'Esso','#22498b','#d5d6d4','fuel','Esso Solum',25);
@@ -418,10 +418,11 @@ function paintRetail(c,X,Z,all=false){
  for(const site of retail){
   const {x,z,a,width,depth,kind,stalls}=site;
   if(!depth||(!all&&Math.hypot(X-x,Z-z)>160))continue;
+  if(kind==='hall'){hallParking(c,site);continue}
   if(kind==='fuel'){solumGround(c);continue}
   c.save();c.translate(x,z);c.rotate(-a);
   c.fillStyle='#64686b';c.fillRect(-width/2,-.6,width,depth+.6);
-  if(site.id===290.62||kind==='mixed')c.fillRect(-width/2+1,depth-.3,6,7);
+  if(site.id===290.62)c.fillRect(-width/2+1,depth-.3,6,7);
 
   c.fillStyle='#aca99f';c.fillRect(-width/2,-.55,width,3.3);
   c.fillStyle='#f6f3df';
@@ -429,7 +430,7 @@ function paintRetail(c,X,Z,all=false){
    c.fillRect(t-1.51,d-2.5,.12,5);c.fillRect(t+1.39,d-2.5,.12,5);
    c.fillRect(t-1.5,d-2.5,3,.12)
   }
-  if(kind!=='parking')for(let d=3;d<Math.min(depth,16);d+=.85)c.fillRect(-1.42,d,2.84,.43);
+  if(kind!=='parking'&&kind!=='mixed')for(let d=3;d<Math.min(depth,16);d+=.85)c.fillRect(-1.42,d,2.84,.43);
   c.restore()
  }
 }
@@ -437,7 +438,16 @@ function planRetail(){
  for(const site of retail){
   const {width,depth,point,kind}=site;
   if(kind==='fuel')continue;
-  for(let d=kind==='parking'?15:site.id===-54.24||kind==='mixed'?12:6.8;d+2.5<depth;d+=12){
+  if(kind==='hall'){
+   for(const t of [-42,-33,-21,-12,-6,0,9])site.stalls.push([t,15]);
+   site.stalls.push([-18,-3],[-36,-3]);continue
+  }
+  if(kind==='mixed'){
+   for(let t=-18;t<=9;t+=3)site.stalls.push([t,21.5]);
+   site.stalls.push([3,6],[-6,6],[6,6],[9,6],[18,6]);
+   continue
+  }
+  for(let d=kind==='parking'?15:6.8;d+2.5<depth;d+=12){
    for(let j=-8;j<=8;j++){
     const t=j*3;
     if(kind==='parking'&&(j>=4||j<=-5))continue;
@@ -460,7 +470,9 @@ function buildRetail(){
    const [u,b]=point(t,d);sign(text,u,Y+h,b,W,H,col,a)
   }
   if(kind==='fuel'){solumBuild(o,part);solumWash();continue}
-  if(kind==='bank'||kind==='parking'){ /* Wall geometry follows the actual footprint in thonShell. */ }
+  if(kind==='hall')buildHall(o,part);
+  else if(kind==='mixed')buildSpar(o,part,board);
+  else if(kind==='bank'||kind==='parking'){ /* Wall geometry follows the actual footprint in thonShell. */ }
   else if(tall)buildThon(o,part,board);else{
   const h=4.92,canopy=2.55;
   part(0,h/2-.38,.02,w,h+.88,.35,ink);
@@ -499,21 +511,8 @@ function buildRetail(){
     part(17,3.33,1.2,7,.22,2.55,ink)
    }
 
-   if(kind==='mixed'){
-    part(0,7.84,-.32,w+.22,5.72,1.05,'#bb9b81');
-    part(0,10.78,-.28,w+.44,.2,1.55,ink);
-    for(let i=-3;i<=3;i++){
-     part(i*3.6,6.1,.78,3.13,.18,1.45,metal);
-     for(let j=-5;j<=5;j++)part(i*3.6+j*.29,6.54,1.43,.04,.86,.05,ink);
-     part(i*3.6,6.95,1.43,3.12,.065,.065,ink)
-    }
-   }
-   if(kind==='mixed')for(let i=-3;i<=3;i++){
-    part(i*3.6,7.68,.28,2.42,3.54,.29,'#e1ded6');
-    for(let h of [6.93,8.5])part(i*3.6,h,.46,2.06,1.25,.13,glass)
-   }
   }
-  if(kind==='grocery'||kind==='mixed'){
+  if(kind==='grocery'){
    const side=o.id===876.48?-1:1;
    // Timber trim, produce displays and a row of nested trolleys under the canopy.
    for(let s of [-1,1]){
@@ -591,9 +590,11 @@ function buildRetail(){
   }
   for(const [t,d] of o.stalls){
    if(mall&&d===6.8&&customerBays.includes(t))continue;
-   if(kind!=='parking'&&(Math.abs(t)<=4||(tall?Math.abs(t/3+Math.round(d))%4===0:Math.abs(t/3+Math.round(d))%3!==0)))continue;
+   if(kind==='hall'&&t===9)continue;
+   if(kind!=='parking'&&kind!=='hall'&&kind!=='mixed'&&(Math.abs(t)<=4||(tall?Math.abs(t/3+Math.round(d))%4===0:Math.abs(t/3+Math.round(d))%3!==0)))continue;
    const [u,b]=point(t,d);
-   if(kind!=='parking'&&houses.some(([X,Z,W,D,A])=>Math.abs((u-X)*cos(A)+(b-Z)*sin(A))<W/2+2.4&&Math.abs((b-Z)*cos(A)-(u-X)*sin(A))<D/2+2.4))continue;
+   if(kind==='mixed'&&!(d>20?[-18,-12,-9,6,9]:[-6,18]).includes(t))continue;
+   if(kind!=='parking'&&kind!=='hall'&&kind!=='mixed'&&houses.some(([X,Z,W,D,A])=>Math.abs((u-X)*cos(A)+(b-Z)*sin(A))<W/2+2.4&&Math.abs((b-Z)*cos(A)-(u-X)*sin(A))<D/2+2.4))continue;
    const y=elev(u,b)-Y,paint=['#abb7c4','#8c3737','#ede8de','#364452'][Math.abs(t/3)%4];
    part(t,y+.63,d,1.84,.68,4.26,paint);part(t,y+1.16,d,1.69,.56,2.61,ink);part(t,y+1.46,d,1.72,.1,2.64,paint);
    for(let s of [-1,1]){
@@ -605,6 +606,202 @@ function buildRetail(){
    for(const r of [-1.32,0,1.32])fixed(...point(t,d+r),.88)
   }
  }
+}
+
+// Short shop front towards Tærudvegen. Positive t faces Trondheimsvegen.
+function buildSpar({point,a,x,z},B,board){
+ const red='#cd2837',dark='#30353a',glass='#435d72',white='#efeee7',grey='#82858b',brick='#64514b',Y=elev(x,z);
+ B(0,2,.1,18,5.8,.34,brick);
+ B(0,8.65,.39,18.2,7.52,1.22,white);
+ B(0,12.44,.36,18.35,.15,1.36,grey);
+ for(const s of [-1,1]){
+  B(s*2,8.65,1.04,1.94,7.47,.13,grey);
+  for(const t of [2,4.62])for(const h of [6.88,10.11]){
+   B(s*t,h,1.13,1.32,1.64,.13,dark);
+   B(s*t,h,1.22,1.11,1.39,.08,glass)
+  }
+  B(s*2.24,1.5,.57,.35,3.21,.81,red);
+  B(s,1.45,.47,1.94,2.94,.22,dark);
+  B(s,1.51,.61,1.77,2.64,.08,glass);
+  B(s,1.19,.67,1.75,.08,.05,'#f9d664');
+  B(s*1.58,.44,1.63,.22,1,.22,'#cccac0');
+  board(s<0?'7–22   (9–20)':'UKENS TILBUD',s*5.4,1.92,.31,3.4,1.87,red)
+ }
+ B(0,3.08,.6,4.84,.3,.86,red);
+ board('S P A R',-.46,3.96,.39,3.63,.93,red);
+ board('▲',1.82,3.96,.39,.93,.93,'#18734d');
+ for(const side of [-1,1]){
+  B(side*9.12,2,-38.55,.37,5.8,77.1,'#99928c');
+  B(side*9.18,.24,-38.55,.39,1.45,77.1,brick);
+  B(side*9.12,8.65,-38.55,.4,7.5,77.1,white);
+  for(let i=0;i<10;i++){
+   const d=-3.8-i*7.68;
+   B(side*9.38,6.14,d-2.69,.16,12.46,1.65,grey);
+   for(const h of [6.85,10.13]){
+    for(const k of [-2.69,0,1.8]){
+     B(side*9.51,h,d+k,.11,1.68,1.46,dark);
+     B(side*9.59,h,d+k,.08,1.48,1.27,glass)
+    }
+    if(i===1||i===8||i%3===0&&i!==0&&i!==9)continue;
+    B(side*10.28,h-1.31,d+.62,2,.16,5.17,grey);
+    B(side*11.23,h-.75,d+.62,.09,1.03,5.06,'#879da7');
+    B(side*11.24,h-.19,d+.62,.13,.09,5.15,dark);
+    for(const k of [-1.9,.62,3.14])B(side*11.23,h+.23,d+k,.09,3.2,.09,grey);
+    if(h>9)B(side*10.28,h+1.86,d+.62,2,.15,5.19,grey)
+   }
+  }
+ }
+ for(const d of [-9.6,-68.9]){
+  B(11.98,6.34,d,5.6,16.6,5.42,'#c1c0bb');
+  for(let j=0;j<4;j++){
+   B(14.81,2.12+j*3.51,d+1.83,.13,2.23,.44,glass);
+   B(11.98,3.45+j*3.51,d,5.66,.07,5.49,grey)
+  }
+  board('S P A R',11.5,12.98,d+2.78,3.68,1,red);
+  board('▲',13.8,12.98,d+2.78,.95,1,'#18734d')
+ }
+ for(const d of [-19,-37]){
+  const [u,b]=point(9.64,d);
+  sign('7–22  (9–20)',u,Y+2.4,b,3.8,2,red,a+PI/2)
+ }
+ // Timber bus shelter and domed recycling containers outside the parking bays.
+ const base=elev(...point(22,-4))-Y;
+ B(21.25,base+1.16,-4,.14,2.42,3.54,'#253a56');
+ B(21.68,base+.48,-4,.64,.14,3.3,brick);
+ for(const s of [-1,1]){
+  B(22,base+1.17,-4+s*1.69,1.58,2.34,.12,brick);
+  const [u,b]=point(22,-4+s*1.03);
+  add(u,Y+base+2.65,b,2.27,.17,2.35,'#904437',PI/2-a,cube,-s*.39);
+
+ }
+ for(const d of [-15,-31,-49]){
+  const [u,b]=point(27,d),y=elev(u,b);
+  add(u,y+3,b,.32,6,.3,'#e6dfcb');
+  for(let i=0;i<7;i++)add(u,y+.6+i*.55,b,.35,.13,.33,'#5b544d');
+  add(u,y+6.7,b,4.9,6.9,4.6,'#689049',0,ball);
+  add(u+.9,y+5.1,b,3.5,3.9,3.7,'#7b9c4b',0,ball);
+  fixed(u,b,.18)
+ }
+ const bin=new T.CylinderGeometry(.5,.5,1,14);
+ for(const t of [9,11,13]){
+  const [u,b]=point(t,25.3),y=elev(u,b);
+  add(u,y+.47,b,1.54,1.15,1.54,'#68737a',0,bin);
+  add(u,y+1.05,b,1.62,.54,1.62,dark,0,ball);fixed(u,b,.79)
+ }
+}
+
+// The access aisles are flush with the rest of the paved car park.
+function sparParking(c){
+ const {x,z,a,stalls}=retail.find(o=>o.kind==='mixed');
+ c.save();c.translate(x,z);c.rotate(-a);
+ c.fillStyle='#898886';c.beginPath();
+ path(c,[[-21,24.3],[-21,-43],[-9.5,-43],[-9.5,0],[20.7,0],[20.7,14.6],[17.9,20.2],[11.6,24.3]]);c.fill();
+ c.fillStyle='#bfb7aa';c.fillRect(-9,0,18,2.55);
+ c.fillStyle='#f6f4e9';
+ for(let d=-42;d<0;d+=2.8)c.fillRect(-20.9,d,5,.11);
+ for(const [t,d] of stalls){
+  for(const k of [-1.5,1.5])c.fillRect(t+k,d-2.5,.12,5);
+  c.fillRect(t-1.5,d+(d>20?2.4:-2.5),3,.12)
+ }
+ c.restore()
+}
+
+function hallParking(c,{x,z,a,stalls}){
+ c.save();c.translate(x,z);c.rotate(-a);
+ c.fillStyle='#999590';c.fillRect(-51,-6.6,39,24.6);c.fillRect(-12,0,25,18);
+ c.fillStyle='#ac8c80';c.fillRect(-49,-6.5,36,6);
+ c.fillStyle='#dad4c6';
+ for(const [t,d] of stalls)for(const s of [-1,1])c.fillRect(t+s*1.42,d-2.5,.1,5);
+ c.restore()
+}
+function buildHall({point,a,x,z},B){
+ const Y=elev(x,z),slate='#424953',dark='#282e32',tile='#b35939',glass='#354d55',green='#62c445';
+ function ridge(t,d,length,width,rise,r){
+  const [u,b]=point(t,d);
+  add(u,Y+4.05,b,1,1,1,tile,r,roof(length,width,rise,0));
+  for(const s of [-1,1]){
+   for(let j=1;j<=14;j++){
+    const offset=s*width*.5*j/14;
+    const [U,V]=point(t-offset*sin(r+a),d+offset*cos(r+a));
+    add(U,Y+4.05+rise*(1-j/14),V,length,.055,.088,'#934329',r)
+   }
+   const [X,Z]=point(t+s*(length/2+.025)*cos(r+a),d+s*(length/2+.025)*sin(r+a));
+   const shape=new T.Shape();
+   shape.moveTo(-width/2,0);shape.lineTo(0,rise);shape.lineTo(width/2,0);shape.closePath();
+   add(X,Y+4.05,Z,1,1,1,slate,r+PI/2,new T.ExtrudeGeometry(shape,{depth:.025,bevelEnabled:false}))
+  }
+ }
+ ridge(-20.3,-20.1,66,27.8,4.35,-a);
+ ridge(0,-8.8,22.6,25.2,4.26,PI/2-a);
+ ridge(-55.9,-28.2,7.1,11.5,1.92,-a);
+ function logo(t,d,r,h=5.62){
+  const [u,b]=point(t,d),m=sign('',u,Y+h,b,8.2,1.69,slate,r);
+  const c=m.material.map.image.getContext('2d');
+  c.clearRect(0,0,512,128);m.material.transparent=true;
+  for(const [label,size,X,H] of [['KIWI',100,112,102],['mini',40,266,57],['pris',40,266,98],['7–23',85,409,98]]){
+   c.font='900 '+size+'px Arial';c.lineWidth=7;c.strokeStyle=dark;c.strokeText(label,X,H);
+   c.fillStyle=size===40?'white':green;c.fillText(label,X,H)
+  }
+ }
+ logo(0,2.72,a);logo(12.99,-20.1,a+PI/2);logo(-26,-33.85,a+PI,2.4);
+ B(0,3.95,1,25,.32,3,slate);
+ for(const s of [-1,1]){
+  B(s*11.97,1.87,2,.34,4.4,.38,slate);fixed(...point(s*11.97,2),.25)
+ }
+ for(let i=0;i<80;i++){
+  const t=-12+i*.3;
+  B(t,1.78,.14,.293,4.28,.28,['#ac7950','#855c40','#9f704b','#b7865c'][i%4]);
+  const h=4.06*(1-abs(t)/12.6);
+  B(t,4.05+h/2,2.56,.023,h,.055,dark)
+ }
+ for(let j=0;j<5;j++){
+  const t=-16-j*7.2;
+  B(t,1.8,-6.51,6.25,4.39,.25,'#9c6c48');
+  for(let i=0;i<15;i++)B(t,.21+i*.25,-6.35,6.25,.04,.07,'#724d37');
+  B(t,1.95,-6.28,3.1,1.77,.15,dark);
+  for(const s of [-1,1])B(t+s*.74,1.95,-6.18,1.39,1.55,.08,glass)
+ }
+ B(-9,1.88,.36,1.5,1.91,.16,dark);B(-9,1.89,.47,1.29,1.7,.08,glass);
+ for(let i=0;i<5;i++){
+  B(-6+i*.47,.57,1.16,.45,.51,.87,'#447d48');
+  B(-6+i*.47,.93,1.61,.49,.08,.08,green)
+ }
+ B(6,1.57,.31,9.1,3.41,.24,dark);
+ for(let i=0;i<6;i++){
+  const t=2.26+1.5*i;
+  B(t,1.42,.46,1.42,2.77,.08,glass);
+  B(t,.19,.52,1.42,.16,.06,green)
+ }
+ for(let j=0;j<4;j++)B(6,2.83+j*.26,.8,9.66,.13,.75,dark);
+ for(const t of [-.4,1,2.4]){
+  B(t,.38,1.39,1.24,.75,.89,dark);
+  for(let i=-2;i<=2;i++){
+   const [u,b]=point(t+i*.22,1.39);
+   add(u,Y+.86,b,.34,.44,.6,i%2?'#ac414a':'#768a36',0,ball)
+  }
+  fixed(...point(t,1.39),.51)
+ }
+ for(const d of [-29,-25,-21]){
+  const [u,b]=point(49,d),y=elev(u,b);
+  add(u,y+4,b,.09,8,.09,'#e4e5db');fixed(u,b,.12);
+  const [U,Z]=point(49,d+.49);
+  add(U,y+6.34,Z,.98,3,.055,green,PI/2-a);
+  const f=sign('KIWI',U+.05,y+6.34,Z-.02,2.77,.82,green,a+PI/2);f.rotation.z=-PI/2
+ }
+ for(const t of [4.5,7.5]){
+  B(t,1.51,.61,1.27,2.63,.14,'#73906c');
+  B(t,1.68,.71,.86,.92,.07,'#b1c596')
+ }
+ for(const t of [-48,-27]){
+  for(let i=-3;i<=3;i++){
+   const [u,b]=point(t+i*.65,15);
+   add(u,elev(u,b)+.32,b,1.4,.98,2.22,i%2?'#72863b':'#96533b',0,ball);
+   fixed(u,b,.62)
+  }
+ }
+ B(-57,1,-22,2.4,1.7,4,'#237854');
+ B(-34,7.81,-22,1.4,2.78,1.48,slate);
+ B(-34,9.21,-22,1.75,.22,1.8,dark)
 }
 
 // Street-facing entrance, grocery wing and lower Gladbakkvegen corner.
@@ -1309,6 +1506,8 @@ function roadDetail(X,Z){
    c.restore();break
   }
  }
+ if(hypot(X+26,Z-1767)<180)hallParking(c,retail.find(o=>o.kind==='hall'));
+ if(hypot(X-56,Z-1877)<175)sparParking(c);
  if(hypot(X-811,Z-4278)<185)solumAccess(c);
  if(hypot(X-1059,Z+6193)<145){
   c.fillStyle='#a99f89';c.fillRect(1044,-6207,28,28);
@@ -2073,9 +2272,9 @@ for(const [i,o] of outlets.entries()){
 buildRetail();
 for(const site of retail)if(site.title){
  const {title,label,point,a,color,kind}=site;
- const [u,b]=point(0,.65);
- const t=kind==='fuel'?0:3;
- outlets.push({title,tag:label,x:u,z:b,a,color,park:[...point(t,kind==='fuel'?8.4:site.id===-54.24||kind==='mixed'?12:6.8),-a],stock:[0,1,2,3,4,5,6]})
+ const [u,b]=point(kind==='hall'?6:0,.65);
+ const t=kind==='fuel'?0:kind==='hall'?9:3;
+ outlets.push({title,tag:label,x:u,z:b,a,color,park:[...point(t,kind==='fuel'?8.4:kind==='mixed'?6:kind==='hall'?15:6.8),-a],stock:[0,1,2,3,4,5,6]})
 }
 kebab.park=[...kebab.point(-1.85,6.65),-kebab.a];
 outlets.push(kebab);dalStation.build();outlets.push(dalStation);
@@ -2561,6 +2760,8 @@ for(let [x,z,w,d,a,k,manor,outline,roofH] of rows){
  if(x===649.41&&z===5303.91){commercial(outline,2.4,'#595f65',groundY,true);continue}
  if((x===813.47&&z===4248.41)||x===818.27)continue;
  if(x===865.08&&z===4282.2){commercial(outline,3.45,'#e0ddd3',()=>elev(858.6,4283.85),true);continue}
+ if(x===-54.24){commercial(outline,4.05,'#444951',()=>elev(-26.335,1766.8),true);continue}
+ if(x===42.7){commercial(outline,12.4,'#dddcd5',()=>elev(56.015,1877.09),true);continue}
  if(x===822.11){commercial(outline,3.21,'#e9dece',groundY,true);continue}
  if(x===686.5){commercial(outline,3.73,'#914d37',groundY,true);continue}
  if(x===175.34)continue; // Included in the two-storey shopping centre wing.
