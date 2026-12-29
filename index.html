@@ -149,10 +149,32 @@ body.aboard #trip button{min-height:40px}
 body.aboard header{display:none}
 @media(max-width:600px){body.aboard #trip{padding:8px;gap:5px}body.aboard #trip button{padding:7px}#journey{max-width:62vw}}
 @media(max-height:440px){#places{padding:6px}#seatGrid{margin:3px auto;gap:3px 26px}#places small{margin:3px}}
+#jobOpen{color:#65ffdb}
+#jobBoard{width:min(94vw,530px);max-height:89dvh;overflow:auto;color:white;border:1px solid #ffffff38;border-radius:18px;background:#102730;padding:0}
+#jobBoard,#jobBoard *{touch-action:pan-y}
+#jobBoard::backdrop{background:#041418ab}
+#jobBoard article{position:sticky;top:0;background:#102730;padding:16px 18px;border-bottom:1px solid #46616a}
+#jobClose{float:right}#jobStats{margin-top:7px;color:#62efca;font-size:13px}
+#offers section{padding:15px 18px;border-bottom:1px solid #39525d}
+#offers small{float:right;letter-spacing:1px;font-size:12px;margin-left:8px}
+#offers h3{margin:0;font-size:17px}#offers p,#offers div{font:14px/1.45 system-ui;color:#d7e5eb;margin:7px 0}
+#offers button{margin:5px 5px 0 0}#offers button:first-of-type,#jobTarget.ready{color:#102730;background:#61efca}
+#jobTarget{position:absolute;top:90px;left:50%;transform:translateX(-50%);white-space:pre-line;border-left:4px solid #61efca;line-height:1.45;max-width:42vw}
+body:is(.map,.aboard,.browsing,.indoors) #jobTarget{display:none}
+@media(max-width:850px),(pointer:coarse){#jobTarget{top:calc(var(--top) + 155px);right:var(--right);left:auto;transform:none;font-size:12px;max-width:46vw;padding:7px}}
+@media(max-height:510px) and (orientation:landscape){#jobTarget{top:8px;left:50%;right:auto;transform:translateX(-50%);max-width:38vw;font-size:11px}}
+#rope{width:min(90vw,410px);background:#102730;color:white;padding:20px;border-radius:16px;border:1px solid #63878a}
+#rope::backdrop{background:#04141899}
+#wind{position:relative;height:25px;background:linear-gradient(90deg,#526570 35%,#51ffcc 35% 65%,#526570 65%);margin:20px 0;border-radius:6px}
+#needle{position:absolute;top:-6px;height:37px;width:6px;border-radius:4px;background:white;box-shadow:0 0 0 2px #102730;transform:translateX(-50%)}
+#tie{background:#ffbd52;color:#142934}
 </style>
+<dialog id="rope" aria-label="Flaggkrøll på Verket"><b>Flaggkrøll på Verket</b><p id="gust"></p><div id="wind"><div id="needle"></div></div><button id="tie"></button> <button id="untie">Tilbake</button></dialog>
+<button id="jobTarget" hidden></button>
+<dialog id="jobBoard" aria-label="Oppdrag"><article><button id="jobClose">Lukk</button><b>OPPDRAG</b><div id="jobStats"></div></article><p style="margin:12px 18px;font-size:13px;color:#b7d2da">Følg grønn markør. Gå ut av bilen ved målet og trykk på den grønne knappen eller F.</p><div id="offers"></div></dialog>
 <div id="storeLabel"></div><div id="marketTools"><button id="bag">Sekk</button><button id="jog" hidden>Løp</button><button id="action">Gå ut</button><button id="outside">Gå ut</button></div>
 <div id="inventory" hidden><button id="closeBag">Lukk</button><b id="bagName"></b><div id="money"></div><div id="stats"></div><p id="reply" aria-live="polite"></p><div id="products"></div><button id="switchBag">Sekken</button></div><button id="backCar">Til bilen</button>
-<div id="tools"><button id="sound">Lyd på</button><button id="travelOpen">Reis</button><button id="departures" hidden>Avganger</button></div>
+<div id="tools"><button id="sound">Lyd på</button><button id="travelOpen">Reis</button><button id="jobOpen" title="Oppdrag (J)">Oppdrag</button><button id="departures" hidden>Avganger</button></div>
 <section hidden id="places"><strong style="font:700 16px system-ui">Velg vindusplass</strong><small>↑ Kjøreretning</small><div id="seatGrid"></div><small>● Opptatt · Gul er din</small><button id="closePlaces">Lukk</button></section><div id="busAction"></div><button id="trainAction" hidden></button><div id="note" hidden></div><div id="trip"><span id="triptime"></span><span id="journey"></span><button id="stopBus" hidden>STOPP</button><button id="skipBus" hidden>Til avgang</button><button id="pickSeat" hidden></button><button id="look" hidden></button><button id="seatView" hidden>Utside</button><button id="leave">Avslutt</button></div>
 <div id="travel" hidden><button id="closeBoard" style="float:right">Lukk</button><b>Reis</b>
 <select id="departure" aria-label="Fra holdeplass"></select>
@@ -5322,6 +5344,128 @@ const drivingSurface=(()=>{
  return allowed
 })();
 
+// The active step and its payout share the inventory's single localStorage write.
+const jobs=(()=>{
+ const place=(name,x,z)=>({name,x,z});
+ const shop=title=>outlets.find(o=>o.title===title);
+ const yard=place('Gårdsplassen',-48,25),house=place('Eidsvollsbygningen',-27,15);
+ const hall=place('Råholthallen',-60.5,1836),school=place('Råholt ungdomsskole',-155,1993);
+ const tower=place('Branntårnet på Mistberget',-746,-8141.5);
+ const offers=[
+  ['hit','Gjenglemt på Verket',75,'En gjest har mistet nøklene ved Eidsvollsbygningen. Finn dem og møt eieren på gårdsplassen.',[
+   [house,'Plukk opp nøklene'],[yard,'Gi tilbake nøklene']]],
+  ['cup','Kampdag på Råholt',165,'Laget mangler to bananer og to flasker kildevann. Handle på KIWI Råholthallen eller bruk det du har i sekken. Innkjøp koster 40 kr.',[
+   [hall,'Lever til laglederen','food']]],
+  ['paper','Fra perrong til skole',210,'Skoleavisa kom med toget. Hent bunken utenfor Perrongkiosken på Eidsvoll verk og bær den opp trappa ved skolen.',[
+   [outlets[2],'Hent skoleavisene'],[school,'Lever avisene']]],
+  ['pita','Kveldsvakt med ekstra saus',285,'Hent en ferdigbetalt bestilling utenfor New Kebabish på Råholt. De på kveldsvakt på Circle K ved Verket venter på maten.',[
+   [place(kebab.title,...kebab.point(0,3.6)),'Hent kebabposen'],[outlets[0],'Lever kveldsmaten']]],
+  ['cupbus','Bortedrakter på avveie',420,'Draktene ble med til Dal etter bortekampen. Hent dem ved KIWI Dal, få med keeperhanskene ved skolen og lever alt i hallen.',[
+   [shop('KIWI Dal'),'Hent draktbagen'],[school,'Hent keeperhanskene'],[hall,'Lever utstyret']]],
+  ['flag','Flaggkrøll på Verket',181,'«Det tar to minutter», sa 17. mai-komiteen. Nå henger halve flaggrekka i en bjørk. Fest tre knuter ved Eidsvollsbygningen når vinden løyer.',[
+   [house,'Fest første knute'],[house,'Fest andre knute'],[house,'Fest siste knute']]],
+  ['view','Utsikt fra Mistberget',650,'Turlaget trenger en siktrapport. Gå opp i branntårnet og speid først mot nord, deretter mot sør. Snu deg med A og D eller dra på skjermen.',[
+   [tower,'Speid mot nord','Nord'],[tower,'Speid mot sør','Sør']]]
+ ];
+ const state=supplies.jobs??={id:null,step:0,done:{},earned:0};
+ const current=()=>offers.find(j=>j[0]===state.id);
+ const goal=()=>current()?.[4][state.step];
+ const missing=()=>goal()?.[2]==='food'&&(supplies.bag[0]<2||supplies.bag[1]<2);
+ const target=()=>missing()?shop('KIWI Råholthallen'):goal()?.[0];
+ const distance=o=>hypot(x-o.x,z-o.z);
+ const name=o=>o.title||o.name;
+ const board=$('jobBoard'),hud=$('jobTarget');
+ const beacon=new T.Mesh(new T.OctahedronGeometry(.54),new T.MeshBasicMaterial({color:0x51ffcc}));
+ beacon.visible=false;scene.add(beacon);
+ function save(){saveBag();lastMap=0;update();$('bag').textContent='Sekk · '+supplies.cash+' kr'}
+ function close(){board.close();itemsOpen=false;keys={};drag=null}
+ function open(){
+  if(itemsOpen||panelOpen||full||ride||room)return;
+  keys={};drag=null;itemsOpen=true;if(master)volume(master,0);
+  const active=current(),list=$('offers');list.replaceChildren();
+  $('jobStats').textContent=Object.keys(state.done).length+' av '+offers.length+' utført · '+state.earned+' kr tjent';
+  for(const [id,title,pay,story,steps] of active?[active]:offers){
+   const card=document.createElement('section');
+   function line(tag,text){const n=document.createElement(tag);n.textContent=text;card.append(n);return n}
+   line('small',(state.done[id]?'UTFØRT × '+state.done[id]+'   ·   ':'')+pay+' KR');
+   line('h3',title);line('p',story);
+   if(active){
+    steps.forEach(([o,task],i)=>line('div',(i<state.step?'✓ ':i===state.step?'◆ ':'○ ')+task+' · '+name(o)));
+    if(missing())line('p','Mangler '+max(0,2-supplies.bag[0])+' kildevann og '+max(0,2-supplies.bag[1])+' bananer.');
+    line('button','Fortsett').onclick=close;
+    line('button','Avbryt oppdrag').onclick=()=>{state.id=null;state.step=0;close();save();notice('Oppdrag avbrutt')}
+   }else{
+    const start=line('button',state.done[id]?'Ta igjen':'Ta oppdrag');
+    start.onclick=()=>{state.id=id;state.step=0;close();save();notice('Følg den grønne markøren på kartet')}
+   }
+   list.append(card)
+  }
+  board.showModal();board.scrollTop=0
+ }
+ $('jobOpen').onclick=open;$('jobClose').onclick=close;board.oncancel=e=>{e.preventDefault();close()};
+ function ready(){
+  if(!goal()||missing()||!parked||ride||room||itemsOpen||panelOpen||full)return false;
+  const [o,,dir]=goal();
+  return dir&&o===tower?hike.tower&&hike.name().split(' · ')[0]===dir:distance(o)<5
+ }
+ let knot=false,needle=0;
+ function wind(){
+  needle=50+47*sin(performance.now()*(.0026+state.step*.0005));
+  $('needle').style.left=needle+'%'
+ }
+ function tie(){
+  if(!knot)return;
+  if(abs(needle-50)>15){$('gust').textContent='Der røyk lua! Prøv igjen i det grønne feltet.';return}
+  knot=false;$('rope').close();itemsOpen=false;finishStep()
+ }
+ function release(){knot=false;$('rope').close();itemsOpen=false;keys={}}
+ $('tie').onclick=tie;$('untie').onclick=release;
+ $('rope').oncancel=e=>{e.preventDefault();release()};
+ function perform(){
+  if(knot){tie();return}
+  if(!ready())return;
+  if(state.id==='flag'){
+   keys={};v=0;itemsOpen=true;knot=true;if(master)volume(master,0);
+   $('gust').textContent='Trykk når merket er i det grønne feltet.';
+   $('tie').textContent=goal()[1]+' · F';wind();$('rope').showModal();return
+  }
+  finishStep()
+ }
+ function finishStep(){
+  const [id,,pay,,steps]=current();
+  if(goal()[2]==='food'){supplies.bag[0]-=2;supplies.bag[1]-=2}
+  if(++state.step===steps.length){
+   supplies.cash+=pay;state.earned+=pay;state.done[id]=(state.done[id]||0)+1;
+   state.id=null;state.step=0;notice('Fullført · +'+pay+' kr')
+  }else notice('Neste mål · '+name(target()));
+  save()
+ }
+ hud.onclick=()=>ready()?perform():open();
+ function update(){
+  if(knot){wind();return}
+  const o=target();hud.hidden=!o;beacon.visible=false;
+  if(!o)return;
+  const d=distance(o),can=ready(),[dest,task,dir]=goal();
+  const hint=missing()?'Kjøp '+[supplies.bag[0]<2&&(2-supplies.bag[0])+' vann',supplies.bag[1]<2&&(2-supplies.bag[1])+' banan'+(supplies.bag[1]?'':'er')].filter(Boolean).join(' og '):dest===tower?(hike.tower?'Snu deg mot '+dir.toLowerCase():'Opp i tårnet'):!parked&&d<14?'Gå ut av bilen':task;
+  hud.classList.toggle('ready',!!can);
+  const text=can?'F · '+task:name(o)+' · '+(d<1000?Math.ceil(d)+' m':(d/1000).toFixed(1).replace('.',',')+' km')+'\n'+hint;
+  if(hud.textContent!==text)hud.textContent=text;
+  if(d<170&&!hike.tower&&!room){
+   beacon.visible=true;beacon.position.set(o.x,(schoolFloor(o.x,o.z)??height(o.x,o.z))+2.6+.16*sin(performance.now()*.004),o.z);
+   beacon.rotation.y=performance.now()*.002;beacon.scale.setScalar(clamp(d/28,.65,3))
+  }
+ }
+ function marker(c,S,cx,cz,W,H){
+  const o=target();if(!o)return;
+  const dx=(o.x-cx)*S,dz=(o.z-cz)*S,k=max(1,abs(dx)/(W/2-21),abs(dz)/(H/2-21));
+  c.save();c.translate(cx,cz);c.scale(1/S,1/S);c.translate(dx/k,dz/k);
+  c.rotate(k>1?Math.atan2(dz,dx)+PI/2:0);
+  c.beginPath();path(c,k>1?[[0,-16],[13,12],[0,6],[-13,12]]:[[0,-14],[11,0],[0,14],[-11,0]]);
+  c.closePath();c.lineWidth=4;c.strokeStyle='#072f30';c.stroke();c.fillStyle='#51ffcc';c.fill();c.restore()
+ }
+ return {open,close,perform,marker,update,get tying(){return knot},get visible(){return board.open}}
+})();
+
 if(matchMedia('(pointer:coarse)').matches||innerWidth<=850){
  for(let b of document.querySelectorAll('nav button'))b.textContent=b.textContent.split(' · ')[1]
 }
@@ -5340,6 +5484,10 @@ function visitStation(i){
 }
 $('circle').onclick=()=>visitStation(0);$('driv').onclick=()=>visitStation(1);
 onkeydown=e=>{
+ if(jobs.tying){if(!e.repeat&&e.key.toLowerCase()==='f')jobs.perform();return}
+ if(jobs.visible){if(e.key==='Escape'){e.preventDefault();jobs.close()}return}
+ if(!e.repeat&&e.key.toLowerCase()==='j'){jobs.open();return}
+ if(!e.repeat&&e.key.toLowerCase()==='f'){jobs.perform();return}
  if(hike.tower&&!full&&e.key==='Escape'){hike.summit(false);return}
  if(itemsOpen){if(e.key==='Escape')closeBag();return}
  if(!panelOpen&&!ride&&!full&&!e.repeat){
@@ -5532,6 +5680,7 @@ function map(){
   c.fillStyle='#143554';c.fillRect(parked[0]-12/S,parked[1]-12/S,24/S,24/S);
   c.fillStyle='white';c.font='bold '+18/S+'px Arial';c.fillText('P',parked[0]-6/S,parked[1]+6/S)
  }
+ jobs.marker(c,S,cx,cz,W,H);
  c.translate(x,z);c.rotate(yaw);c.scale(1/S,1/S);c.fillStyle='#e43923';c.strokeStyle='white';c.lineWidth=3;c.beginPath();path(c,[[0,-17],[12,14],[0,8],[-12,14],[0,-17]]);c.fill();c.stroke();c.restore();
  c.font='bold 22px Arial';c.fillStyle='#162e39';c.fillRect(8,8,35,34);c.fillStyle='white';c.fillText('N',17,33);
  let near=12,label=hypot(x,z-12)<65?'Eidsvollsbygningen':z>6167?'Mot Mogreina':z>4550?'Dal':z>1640?'Råholt':'Eidsvoll Verk';
@@ -5546,6 +5695,7 @@ function map(){
 function frame(t){
  let dt=min(.08,(t-prev)/1000);prev=t;const step=dt;
 
+ jobs.update();
  updateMarket(itemsOpen||full||panelOpen?0:step);
  if(room||itemsOpen){if(room&&!itemsOpen)shopFrame(step);requestAnimationFrame(frame);return}
 
