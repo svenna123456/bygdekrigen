@@ -916,13 +916,68 @@ document.getElementById('marketTools').append(chargeButton);
 // Solum: forecourt faces south, with the wash entrances around the back.
 function solumGround(c){
  c.save();c.fillStyle='#838487';c.beginPath();
- path(c,[[783,4242],[798,4240],[835,4235],[854,4269],[861,4298],[850,4305],[813,4317],[794,4311],[794,4305],[808,4301],[799,4272],[787,4267]]);
+ path(c,[[793,4241],[835,4235],[854,4269],[862,4309],[825,4321],[813,4320],[806,4306]]);
  c.fill();c.translate(824.48,4282);c.rotate(-.26);
  c.fillStyle='#b6b1a6';c.fillRect(-13,0,26,2.5);
  c.fillStyle='#64666a';c.fillRect(-15.8,12.3,21.3,7.8);
  c.fillStyle='#efeee4';
  for(let t=6;t<=21;t+=3)c.fillRect(t,30,.12,5.2);
  c.restore()
+}
+// Keep the two openings, grass and splitter identical in both textures and the driving mask.
+const solumEdge=[[794,4241],[799,4267],[805,4295],[808,4307]];
+function solumAccess(c,mask=false){
+ c.save();c.setLineDash([]);c.lineJoin='round';
+ c.fillStyle='#75777a';
+ c.beginPath();c.moveTo(793,4223);c.quadraticCurveTo(797,4224,797,4229);
+ c.lineTo(797,4234);c.quadraticCurveTo(797,4239,794,4241);
+ c.lineTo(817,4241);c.quadraticCurveTo(806,4238,806,4233);
+ c.lineTo(806,4229);c.quadraticCurveTo(806,4225,811,4224);
+ c.lineTo(811,4223);c.lineTo(793,4222);c.fill();
+ c.beginPath();c.moveTo(799,4310);c.lineTo(804.5,4336);
+ c.bezierCurveTo(809,4327,817,4322,826,4320);
+ c.lineTo(831,4310);c.lineTo(808,4307);
+ c.quadraticCurveTo(807,4311,799,4310);c.fill();
+ if(mask)c.globalCompositeOperation='destination-out';
+ c.fillStyle='#91b95f';c.beginPath();path(c,solumEdge);
+ c.quadraticCurveTo(808,4310,801.1,4310);c.lineTo(798.5,4298);c.lineTo(793,4272);c.lineTo(783.4,4242);c.closePath();c.fill();
+ if(!mask){
+  c.strokeStyle='#c6c2b3';c.lineWidth=.23;
+  c.beginPath();c.moveTo(808,4307);c.quadraticCurveTo(808,4310,801.1,4310);c.stroke()
+ }
+ c.beginPath();c.moveTo(805.1,4318.4);
+ c.quadraticCurveTo(803.7,4318.5,804,4320);
+ c.lineTo(805,4324.5);c.quadraticCurveTo(805.4,4326,806.6,4324.9);
+ c.lineTo(813.6,4318.4);c.quadraticCurveTo(814,4317.8,813,4317.8);c.closePath();
+ c.fillStyle='#a5a49d';c.fill();
+ if(!mask){
+  c.lineWidth=.24;c.strokeStyle='#dfdacf';c.stroke();c.clip();
+  for(let j=0;j<22;j++)for(let i=0;i<23;i++){
+   c.fillStyle=['#babbb4','#c9c7bd','#d4d1c8'][(i+5*j+i*j)%3];
+   c.fillRect(803+i*.48+(j%2)*.24,4317+j*.42,.41,.35)
+  }
+ }
+ c.restore()
+}
+function solumDivider(){
+ for(let i=1;i<solumEdge.length;i++){
+  const [X,Z]=solumEdge[i-1],[u,b]=solumEdge[i],dx=u-X,dz=b-Z;
+  const n=Math.ceil(hypot(dx,dz)/1.24);
+  for(let j=0;j<n;j++){
+   const t=(j+.5)/n,x=X+t*dx,z=Z+t*dz,y=elev(x,z),a=Math.atan2(dz,dx);
+   add(x,y+.16,z,hypot(dx,dz)/n-.015,.62,.41,j%3?'#716f63':'#62625a',a);
+   add(x,y+.5,z,hypot(dx,dz)/n,.11,.47,'#aaa797',a);
+   fixed(x,z,.27)
+  }
+ }
+ for(const [x,z] of [[804.5,4319],[805,4321],[805.5,4323],[805.8,4324.5],[808,4322.7],[810,4321],[812,4319.4],[813.3,4318.2],[810,4318.5],[807,4318.7]])fixed(x,z,.28);
+ for(const z of [4244,4245.6]){
+  const x=795.5,y=elev(x,z);
+  add(x,y+.94,z,1.17,1.86,1.44,'#137d89',-.19);
+  add(x+.6,y+1.54,z,.11,.31,1.16,'#10454a',-.19);
+  sign('GJENBRUK',x+.61,y+.95,z-.12,1.17,.35,'#137d89',PI/2+.19);
+  fixed(x,z,.76)
+ }
 }
 function solumBuild(o,B){
  const {a,point}=o,cream='#ece3ce',red='#c62534',blue='#19549b',metal='#adb5b7',glass='#374c56',dark='#34353a',yellow='#ffb529';
@@ -986,15 +1041,16 @@ function solumBuild(o,B){
    fixed(...point(t,2.68+s*.86),.98)
   }
  }
- const y=elev(...point(-24,10))-Y;
- B(-24,y+7.1,10,2.65,4.24,.34,cream);
- for(const s of [-1,1])B(-24+s*1.26,y+2.49,10,.17,5.1,.21,metal);
+ solumDivider();
+ const y=elev(...point(-26,19))-Y;
+ B(-26,y+7.1,19,2.65,4.24,.34,cream);
+ for(const s of [-1,1])B(-26+s*1.26,y+2.49,19,.17,5.1,.21,metal);
  for(const s of [-1,1]){
-  const d=10+s*.2,r=s>0?a:a+PI;
-  text('Esso',-24,y+8.14,d,2.5,1.39,cream,r,red);
-  ['95    21.49','D    22.79','Åpent til 22','Bilvask'].forEach((msg,i)=>text(msg,-24,y+6.94-i*.57,d,2.51,.53,blue,r))
+  const d=19+s*.2,r=s>0?a:a+PI;
+  text('Esso',-26,y+8.14,d,2.5,1.39,cream,r,red);
+  ['95    21.49','D    22.79','Åpent til 22','Bilvask'].forEach((msg,i)=>text(msg,-26,y+6.94-i*.57,d,2.51,.53,blue,r))
  }
- fixed(...point(-24,10),1.26);
+ fixed(...point(-26,19),1.26);
  for(const [j,t] of [7.5,10.5,16.5,19.5].entries()){
   const h=elev(...point(t,32.5))-Y,paint=['#eeeae5','#49535b','#285995','#aeb8be'][j];
   B(t,h+.66,32.5,1.81,.72,4.23,paint);B(t,h+1.2,32.5,1.64,.54,2.73,glass);
@@ -1091,6 +1147,9 @@ const sun=new T.DirectionalLight(0xffefd3,2.13);sun.position.set(-65,90,45);scen
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;sun.castShadow=true;sun.shadow.mapSize.setScalar(matchMedia("(pointer:coarse)").matches?768:1536);
 Object.assign(sun.shadow.camera,{left:-55,right:55,top:55,bottom:-55,far:250});sun.shadow.normalBias=.065;sun.shadow.bias=-.00025;
 const {roads,houses,areas,h}=DATA;
+// Align the mapped service spur with the southern Esso entrance.
+const solumSpur=roads.find(([p,,,,kind])=>kind==='service'&&p[0][0]===804.84&&p[0][1]===4347.16);
+if(solumSpur)solumSpur[0].splice(0,2,[801.6,4332],[809,4326]);
 const mapWidth=3010,mapLength=7430,rows=1760,cols=700;
 function beyondSouth(u,b){return u< -1064||u>(b>=3885?1926:1064)||b>6335}
 function elev(x,z){
@@ -1136,6 +1195,7 @@ for(let pass=0;pass<2;pass++)for(let [p,w,name,b,k] of roads){
 }
 g.strokeStyle='#ffdc82';g.lineWidth=.18;g.setLineDash([3,5]);
 for(const m of markings)for(const p of m.stripes){g.beginPath();path(g,p);g.stroke()}
+solumAccess(g);
 g.setLineDash([]);g.fillStyle='#bea485';g.fillRect(-26,-1,12,28);
 g.beginPath();g.ellipse(-38,13,19.7,14.8,0,0,2*PI);g.fill();
 g.fillStyle='#779745';g.beginPath();g.ellipse(-38,13,15.95,10.7,0,0,2*PI);g.fill();
@@ -1249,6 +1309,7 @@ function roadDetail(X,Z){
    c.restore();break
   }
  }
+ if(hypot(X-811,Z-4278)<185)solumAccess(c);
  if(hypot(X-1059,Z+6193)<145){
   c.fillStyle='#a99f89';c.fillRect(1044,-6207,28,28);
   c.fillStyle='#888780';c.fillRect(1045,-6206,26,26);
@@ -4353,6 +4414,7 @@ const drivingSurface=(()=>{
   stroke(courtEntry,3.85);
   for(const p of approaches)if(abs(p[0][0]-X)<155&&abs(p[0][1]-Z)<155)stroke(p,3.1);
   for(const r of nearby)if(r.w>=3&&r.left<X+136&&r.right>X-136&&r.top<Z+136&&r.bottom>Z-136)stroke(r.p,r.w);
+  if(hypot(X-811,Z-4278)<260)solumAccess(c,true);
   mask=c.getImageData(0,0,512,512).data
  }
  function value(X,Z){
