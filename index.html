@@ -125,11 +125,17 @@ body.map #destinations{max-height:87dvh;overflow-y:auto}
 #departures{background:#ffbd56;color:#102535}
 #tools{flex-wrap:wrap;max-width:185px}
 @media(max-height:510px){#tools{max-width:none}}
+#trainAction{position:absolute;bottom:calc(var(--bottom,30px) + clamp(66px,10vh,96px) + 72px);left:50%;transform:translateX(-50%);background:#ffc05b;color:#142934;width:max-content;max-width:88vw;min-height:44px;padding:10px 15px;z-index:3}
+#trainAction:disabled{background:#143844;color:white}
+#trip{max-width:96vw;white-space:normal;width:max-content}
+body.aboard #trip{bottom:12%;flex-wrap:wrap;justify-content:center}body.aboard #trip button{padding:9px}
+@media(max-height:510px){#trainAction{bottom:calc(var(--bottom,20px) + 75px);max-width:39vw;font-size:12px;padding:7px}}
+body.map #trainAction,body.aboard #trainAction,body.browsing #trainAction{display:none}
 </style>
 <div id="storeLabel"></div><div id="marketTools"><button id="bag">Sekk</button><button id="jog" hidden>Løp</button><button id="action">Gå ut</button><button id="outside">Gå ut</button></div>
 <div id="inventory" hidden><button id="closeBag">Lukk</button><b id="bagName"></b><div id="money"></div><div id="stats"></div><p id="reply" aria-live="polite"></p><div id="products"></div><button id="switchBag">Sekken</button></div><button id="backCar">Til bilen</button>
 <div id="tools"><button id="sound">Lyd på</button><button id="travelOpen">Reis</button><button id="departures" hidden>Avganger</button></div>
-<div id="note" hidden></div><div id="trip"><span id="triptime"></span><span id="journey"></span><button id="leave">Avslutt</button></div>
+<button id="trainAction" hidden></button><div id="note" hidden></div><div id="trip"><span id="triptime"></span><span id="journey"></span><button id="seatView" hidden>Utside</button><button id="leave">Avslutt</button></div>
 <div id="travel" hidden><button id="closeBoard" style="float:right">Lukk</button><b>Reis</b>
 <select id="departure" aria-label="Fra holdeplass"></select>
 <span id="when"></span> <button id="now">Nå</button><button id="station">Til stasjonen</button>
@@ -791,7 +797,7 @@ function routePoint(run,m){
   if(bay&&!run[2].startsWith('Eidsvoll')){
    const k=clamp((30-abs(m-bay[5]))/19,0,1);
    // Two directions share a GTFS quay. Keep the waiting bays parallel.
-   return [u+lane*cos(a)-2.2*k,b+lane*sin(a)+3.7*k,a]
+   return [u+(e-u)*t+lane*cos(a)-2.2*k,b+(f-b)*t+lane*sin(a)+3.7*k,a]
   }
  }
  return [u+(e-u)*t+lane*cos(a),b+(f-b)*t+lane*sin(a),a]
@@ -829,6 +835,7 @@ for(let [id,[u,b,name,platform]] of localStops){
   sign('Eidsvoll verk stasjon',X,Y+2.46,Z,6,.68,'#174466',PI-.55)
  }
 }
+
 
 // Follow the surveyed perimeter for shops, schools and work buildings.
 function commercial(p,h,wall,groundY=elev){
@@ -1511,6 +1518,257 @@ function liveWorld(dt){
 
 
 
+// Signs and cab shells use the pose of their vehicle. Reuse the meshes across frames.
+const transitArt=(()=>{
+ const pool=[],textures=new Map(),panel=new T.PlaneGeometry(1,1);
+ let count=0;
+ const cab=new T.BufferGeometry(),pos=[],rgb=[];
+ // Longitudinal sections of the sloped cab, from bottom sill to roof.
+ const rings=[
+  [.44,1.04,9.04],[.72,1.26,9.39],[1.02,1.39,9.44],[1.42,1.41,9.36],
+  [1.56,1.41,9.31],[1.79,1.40,9.22],[2.95,1.30,8.42],[3.31,1.23,8.13],[3.54,1.13,7.93],[3.65,.93,7.78]
+ ].map(([y,w,l])=>[[-w,y,-6.95],[-w,y,-l+.8],[-w*.93,y,-l+.28],[-w*.72,y,-l],[w*.72,y,-l],[w*.93,y,-l+.28],[w,y,-l+.8],[w,y,-6.95]]);
+ for(let j=1;j<rings.length;j++){
+  let lo=rings[j-1],hi=rings[j];
+  for(let k=0;k<7;k++){
+   let col=new T.Color(['','#253238','#107974','#128682','#eaf0ea','#0c4b4b','#17303b','#10222b','#00847e','#b9cbcd'][j]);
+   if(j===6&&k===3)col.set('#224351');
+   for(let vertex of [lo[k],lo[k+1],hi[k],hi[k],lo[k+1],hi[k+1]]){pos.push(...vertex);rgb.push(col.r,col.g,col.b)}
+  }
+ }
+ cab.setAttribute('position',new T.Float32BufferAttribute(pos,3));cab.setAttribute('color',new T.Float32BufferAttribute(rgb,3));cab.computeVertexNormals();
+ const shell=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
+ const led=new T.MeshBasicMaterial();
+ function attach(geo,material,u,h,b,w=1,d=1,angle=0,tilt=0){
+  let m=pool[count++];
+  if(!m){m=new T.Mesh(geo,material);pool.push(m);scene.add(m)}
+  m.geometry=geo;m.material=material;m.visible=true;
+  m.position.set(u,h,b).applyMatrix4(parentActor.matrix);
+  m.quaternion.copy(parentActor.quaternion);m.rotateY(angle);m.rotateX(tilt);m.scale.set(w,d,1)
+ }
+ function display(line,to,y,z,w,h,back=false,tilt=0){
+  let key=line+'|'+to;
+  if(!textures.has(key)){
+   const canvas=document.createElement('canvas');canvas.width=to?768:256;canvas.height=128;
+   let c=canvas.getContext('2d');c.fillStyle='#070d0f';c.fillRect(0,0,canvas.width,128);
+   c.fillStyle='#ffbd40';c.font='bold 94px Arial';c.textAlign='center';
+   c.fillText(line,to?112:128,98,to?204:238);
+   if(to){c.font='bold 79px Arial';c.fillText(to,488,94,530)}
+   const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;
+   const mat=led.clone();mat.map=tex;textures.set(key,mat)
+  }
+  attach(panel,textures.get(key),0,y,z,w,h,back?0:PI,tilt)
+ }
+ function coach(j,num,head,open,seat){
+  const end=j===0?-1:j===3?1:0,white='#e8eeed',green='#0b827d',glass='#1b3542',dark='#303e43';
+  let length=end?16.5:19,offset=-end*1.25;
+  piece(0,0,.63,offset,2.67,.51,length,dark);
+  piece(0,0,.87,offset,2.84,.11,length,green);
+  piece(0,0,3.22,offset,2.82,.44,length,white);
+  piece(0,0,3.48,offset,2.59,.28,length,green);
+  piece(0,0,3.61,offset,2.27,.12,length,'#c6d3d2');
+  piece(0,0,3.84,0,1.84,.4,5.4,'#7c8b90');
+  for(let f of [-1,1]){
+   if(f!==end)piece(0,0,1.96,f*9.54,2.39,2.85,.4,'#303b42');
+   for(let b of [5.94,7.38])for(let s of [-1,1]){
+    piece(2,s*1.05,.46,f*b,.84,.26,.84,'#252c30',0,PI/2);
+    piece(2,s*1.21,.46,f*b,.43,.08,.43,'#788387',0,PI/2)
+   }
+  }
+  for(let s of [-1,1]){
+   if(seat&&s===-1){
+    // Looking out through a real opening in the moving carriage.
+    piece(0,-1.37,1.28,0,.13,.81,7.9,'#ced6d6');
+    piece(0,-1.37,2.96,0,.13,.35,7.9,'#e0e9e6');
+    piece(0,-1.19,1.64,0,.36,.08,7.9,'#687479');
+    piece(0,-1.285,1.7,0,.11,.07,7.9,'#263238');
+    piece(0,-1.285,2.78,0,.11,.08,7.9,'#263238');
+    for(let d of [-1,1]){
+     piece(0,-1.35,2.24,d*2.52,.14,1.11,2.87,glass);
+     piece(0,-1.27,2.24,d*1.10,.12,1.16,.115,'#27363e');
+     piece(0,-1.21,2.24,d*1.21,.16,1.16,.14,'#d4dedd');
+     piece(0,-.78,1.79,d*.98,.81,.94,.19,'#1a5359');
+     piece(0,-.78,2.24,d*.98,.78,.25,.2,'#437276')
+    }
+    continue
+   }
+   for(let [c,l] of [[0,7.9],[-1,0],[1,0]]){
+    if(!l){l=c===end?1.48:3.95;c*=5.55+l*.5}
+    piece(0,s*1.366,1.96,c,.12,2.11,l,white);
+    piece(0,s*1.433,2.31,c,.04,1.17,l,glass);
+    piece(0,s*1.44,1.15,c,.035,.25,l,green);
+    let N=Math.max(1,Math.round(l/1.94));
+    for(let k=0;k<N;k++){
+     const m=c+l*((k+.5)/N-.5);
+     piece(0,s*1.46,2.34,m,.025,.93,l/N-.14,'#365767');
+     piece(0,s*1.478,2.73,m,.018,.12,l/N-.14,'#71909b')
+    }
+   }
+   for(let f of [-1,1]){
+    let center=f*4.75,slide=s===-1?open:0;
+    piece(0,s*1.21,.925,center,.56,.065,1.64,'#f0cb5c');
+    for(let p of [-1,1]){
+     let z0=center+p*(.4+slide*.78);
+     piece(0,s*1.524,1.97,z0,.07,2.07,.785,'#efab29');
+     piece(0,s*1.57,2.29,z0,.04,1.05,.57,'#173540');
+     piece(0,s*1.59,1.7,z0-p*.31,.035,.18,.04,'#30383c')
+    }
+    piece(0,s*1.48,3.11,center,.08,.11,1.56,slide>.85?'#7ef6ab':'#faad38')
+   }
+  }
+  if(end){
+   attach(cab,shell,0,0,0,1,1,end>0?PI:0);
+   for(let s of [-1,1]){
+    piece(1,s*.93,1.29,end*9.345,.36,.18,.12,end<0?'#fffbe1':'#ff4232');
+    piece(0,s*.62,2.19,end*8.97,.035,1.27,.04,'#10232c',end*.607)
+   }
+   piece(0,0,.65,end*9.41,.6,.27,.38,'#1b2529');
+   display(num,head,3.08,end*8.39,1.88,.32,end>0,-.54);
+   piece(0,0,3.55,end*7.32,2.1,.13,.83,'#97aaac')
+  }else if(j===1){
+   for(let s of [-1,1]){
+    piece(0,s*.38,4.3,.5,.056,.07,2.11,dark,-.4);
+    piece(0,s*.38,5.0,.5,.056,.07,2.11,dark,.33)
+   }
+   piece(0,0,5.4,-.53,1.94,.08,.1,dark)
+  }
+ }
+ function bus(num,head){
+  const green='#78ac34',black='#16262e';
+  piece(0,0,1.74,0,2.55,2.82,11.78,green);
+  piece(0,0,2.06,0,2.59,1.54,11.84,black);
+  piece(0,0,3.12,0,2.52,.17,11.71,'#e7e9df');
+  piece(0,0,3.29,.41,1.89,.24,5.9,'#ccd3ce');
+  piece(0,0,2.04,-5.935,2.41,1.44,.03,'#304d5b');
+  piece(0,0,1.16,-5.929,2.49,.3,.04,black);
+  piece(0,0,.52,0,2.55,.2,11.86,'#3c484a');
+  for(let s of [-1,1]){
+   for(let i=0;i<7;i++)piece(0,s*1.305,2.06,-5.08+1.68*i,.04,1.36,1.57,'#2b4551');
+   for(let f of [-3.62,3.56]){
+    piece(2,s*1.21,.49,f,.97,.3,.97,'#202329',0,PI/2);
+    piece(2,s*1.372,.49,f,.55,.046,.55,'#aebbb9',0,PI/2)
+   }
+   piece(0,s*1.42,2.57,-5.77,.37,.065,.09,black);
+   piece(0,s*1.58,2.37,-5.77,.13,.4,.2,black);
+   piece(0,s*.94,1.2,-5.96,.47,.15,.06,'#fff7dc');
+   piece(0,s*1.13,.96,5.93,.15,.64,.06,'#db3824')
+  }
+  for(let t of [-5,-.2,4.85])for(let d of [-.32,.32]){
+   piece(0,1.341,1.59,t+d,.05,2.34,.63,black);
+   piece(0,1.374,1.64,t+d,.04,2.13,.52,'#36545e')
+  }
+  display(num,head,2.77,-5.973,2.41,.51);
+  display(num,'',2.53,5.964,.96,.49,true);
+  for(let i=0;i<4;i++)piece(0,0,.91+i*.09,5.917,1.56,.04,.03,black)
+ }
+ return {coach,bus,begin(){count=0},end(){for(let i=count;i<pool.length;i++)pool[i].visible=false}}
+})();
+
+// The feed rounds each train stop to a single minute. Reserve the preceding 30 seconds for boarding.
+const platformStop=id=>id==='274'||id==='275';
+const stationCrowd=(()=>{
+ const colors=['#47788f','#dcab48','#842c35','#24485a','#a1583c','#6f8768','#b69980','#443658'];
+ const button=$('trainAction');
+ let choice=null;
+ function nearby(){
+  if(!parked||ride||room||full||itemsOpen||panelOpen||!depot.across(x,z))return;
+  const [u,t]=depot.local(x,z);
+  if(abs(u)<4.4||abs(u)>11.59||abs(depot.walkHeight(x,z)-depot.floor)>.1)return;
+  return u<0?'274':'275'
+ }
+ function next(id){
+  let result;
+  for(let run of lines)if(run[0])for(let c of run[4]){
+   if(c[0]===id&&c[3]&&c[2]>=clockSec&&(!result||c[2]<result.c[2]))result={run,c}
+  }
+  return result
+ }
+ function doors(run,c){
+  let result=[];
+  for(let i=0;i<4;i++){
+   let [u,b,a]=routePoint(run,c[5]+(1.5-i)*19.2);
+   for(let d of [-4.75,4.75]){
+    let X=u+sin(a)*d,Z=b-cos(a)*d;
+    result.push({X,Z,a,coach:i,at:(r,l=0)=>[X-r*cos(a)+l*sin(a),Z-r*sin(a)-l*cos(a)]})
+   }
+  }
+  return result
+ }
+ function people(item,id){
+  let {run,c}=item,elapsed=clockSec-c[1],remaining=c[2]-clockSec;
+  const exits=doors(run,c);
+  for(let i=0;i<exits.length;i++){
+   let door=exits[i],phase=i%3*.56;
+   function draw(r,l,angle,step,color){
+    let [u,b]=door.at(r,l);
+    if(hypot(x-u,z-b)<.55&&!ride)return;
+    person(u,b,angle,step,color,depot.floor)
+   }
+   // Alighting passengers move clear before the queue starts.
+   let t=elapsed-1.1-phase;
+   if(t>0&&t<26){
+    let r=min(5.54,1.04+t*1.38),l=max(0,t-3.26)*(i%2?1:-1)*.97;
+    draw(r,l,door.a+(t<3.26?-PI/2:i%2?0:PI),t*6,colors[(i+3)%8])
+   }
+   for(let q=0;q<(i%2?1:2);q++){
+    let start=6+phase+q*3.8+i*.42,progress=clamp((elapsed-start)/3.7,0,1);
+    if(progress>=1)continue;
+    let r=4.52+q*.82,l=(i%2?1:-1)*(1.06+q*.46);
+    draw(r-(r-.87)*progress,l*(1-clamp(progress*2,0,1)),door.a+PI/2,progress?progress*21:0,colors[(i+q+(id==='274'?2:0))%8])
+   }
+  }
+  if(nearby()!==id)return;
+  let door,dist=Infinity;
+  for(let d of exits){const [u,b]=d.at(2.56),n=hypot(x-u,z-b);if(n<dist){door=d;dist=n}}
+  const text=run[1]+' · '+run[2];
+  if(elapsed< -7)choice={wait:true,run,c,text:'Vent på tog · '+hhmm(c[2])+' '+text};
+  else if(elapsed<1.1)choice={text:'Toget kommer · '+text};
+  else if(remaining<4)choice={text:'Avgang · '+text};
+  else if(dist>4.9)choice={text:'Gå mot en gul dør · '+Math.ceil(dist)+' m'};
+  else choice={run,c,door,text:'Gå om bord · '+text}
+ }
+ function update(){
+  choice=null;
+  if(depot.near(x,z)){
+   for(let id of ['274','275']){
+    let item=next(id);if(item)people(item,id)
+   }
+  }
+  button.hidden=!choice;
+  if(choice){button.disabled=!choice.run;button.textContent=choice.text}
+ }
+ function enter(){
+  const info=choice;
+  if(!info?.run||nearby()!==info.c[0])return false;
+  let {run,c,door}=info;
+  if(info.wait){
+   clockSec=c[1]-8;liveClock=false;v=0;keys={};clearTimeout(noteTimer);$('note').hidden=true;choice=null;button.hidden=true;return true
+  }
+  if(clockSec<c[1]+1||clockSec>c[2]-4)return false;
+  ride={run,origin:[x,z,yaw],wasWalking:true,to:null,door,call:c,start:clockSec,inside:true};
+  $('seatView').textContent='Utside';
+  liveClock=false;onFoot();document.body.classList.add('aboard');
+  $('journey').textContent=run[1]+' · '+run[2];button.hidden=true;choice=null;return true
+ }
+ function boarding(){
+  if(!ride?.door)return;
+  const {door,call,start,origin}=ride,t=clockSec-start;
+  if(t<2.45){
+   const [u,b]=door.at(2.8),p=clamp(t/1.35,0,1),q=clamp((t-1.35)/1.1,0,1);
+   const [U,B]=door.at(.88);
+   x=origin[0]+(u-origin[0])*p+(U-u)*q;z=origin[1]+(b-origin[1])*p+(B-b)*q;
+   person(x,z,t<1.35?Math.atan2(u-origin[0],origin[1]-b):door.a+PI/2,t*8,'#ed5922',depot.floor)
+  }
+  $('triptime').textContent=t<2.45?'Går om bord':clockSec<call[2]?'Avgang om '+Math.ceil(call[2]-clockSec)+' s':hhmm(clockSec)
+ }
+ $('seatView').onclick=()=>{
+  if(!ride?.door)return;
+  ride.inside=!ride.inside;orbit=0;$('seatView').textContent=ride.inside?'Utside':'Vindu'
+ };
+ button.onclick=enter;
+ return {update,enter,boarding}
+})();
+
 let ride=null,panelOpen=false,lines=[],clockSec=0,gameDay='',dayOffset=0,liveClock=true;
 const pad2=n=>String(n).padStart(2,'0'),hhmm=t=>pad2(Math.floor(t/3600)%24)+':'+pad2(Math.floor(t/60)%60);
 function oslo(){
@@ -1528,6 +1786,7 @@ function loadDay(date){
   for(let run of GTFS.runs){
    if(!GTFS.days[run[5]].includes(key))continue;
    let calls=run[4].map(([id,a,d,...rest])=>[id,a+n*86400,d+n*86400,...rest]);
+   if(run[0])for(let c of calls)if(platformStop(c[0]))c[1]=min(c[1],c[2]-30);
    lines.push([...run.slice(0,4),calls])
   }
  }
@@ -1540,7 +1799,14 @@ syncClock();
 function distanceAt(calls,t){
  for(let i=0;i<calls.length;i++){
   const [,arr,dep,,,d]=calls[i],prev=calls[i-1];
-  if(t<arr&&prev)return prev[5]+(d-prev[5])*(t-prev[2])/(arr-prev[2]);
+  if(t<arr&&prev){
+   let duration=arr-prev[2],elapsed=t-prev[2];
+   // Integrate a short acceleration or braking ramp while preserving scheduled times.
+   let up=platformStop(prev[0])?min(36,duration/3):0,down=platformStop(calls[i][0])?min(36,duration/3):0;
+   let total=duration-(up+down)/2;
+   let covered=elapsed<up?elapsed*elapsed/(2*up):elapsed>duration-down?total-(duration-elapsed)**2/(2*down):elapsed-up/2;
+   return prev[5]+(d-prev[5])*covered/total
+  }
   if(t<=dep)return d
  }
  return calls.at(-1)[5]
@@ -1561,7 +1827,7 @@ $('backCar').onclick=returnToCar;
 function haltRide(arrived){
  if(!ride)return;
  const {origin,to,wasWalking,run}=ride;ride=null;
- document.body.classList.remove('aboard');
+ document.body.classList.remove('aboard');$('seatView').hidden=true;
  [x,z,yaw]=origin;
  if(arrived&&to){
   const [u,b,name]=GTFS.stops[to[0]];
@@ -1628,6 +1894,8 @@ $('closeBoard').onclick=closeBoard;$('now').onclick=()=>{syncClock();boardList()
 $('leave').onclick=()=>haltRide(false);
 $('station').onclick=()=>{closeBoard();resetCar();x=-52;z=1498;yaw=depot.A;mode=0};
 function transport(dt){
+ transitArt.begin();
+ if(ride)ride.seat=null;
  if(!panelOpen&&!full){
   if(liveClock){
    const [date,t]=oslo();
@@ -1646,30 +1914,43 @@ function transport(dt){
    $('triptime').textContent=hhmm(clockSec);
   }
   if(!inWorld(U,B)||hypot(U-x,B-z)>335)continue;
+  const stop=rail&&calls.find(c=>platformStop(c[0]));
+  const open=stop?clamp(min(clockSec-stop[1],stop[2]-clockSec),0,1):0;
   for(let j=0;j<(rail?4:1);j++){
-   const pos=m-(rail?j*19.5:0),[u,b,a]=routePoint(run,pos);
+   const pos=m+(rail?(1.5-j)*19.2:0),[u,b,a]=routePoint(run,pos);
    const L=rail?19:11.8;
    if(!inWorld(u,b))continue;
    nearBodies.push([rail?'Tog':'Buss',u,b,1.36,L/2,a]);
    const [e,f]=routePoint(run,pos+L/2),[q,r]=routePoint(run,pos-L/2);
    const base=rail?depot.rails:height;
    pose(u,base(u,b),b,a,Math.atan((base(e,f)-base(q,r))/L));
-   const paint=rail?'#167877':'#76ac35';
-   piece(0,0,1.71,0,2.59,2.87,L,rail?'#e5e8e0':paint);
-   piece(0,0,2.07,0,2.65,1.45,L+.04,'#233843');
-   piece(0,0,3.21,0,2.52,.2,L,rail?paint:'#e4ecde');
-   piece(0,0,.85,0,2.61,.44,L+.06,paint);
-   for(let s of [-1,1]){
-    for(let i=-L/2+.65;i<L/2;i+=1.85)piece(0,s*1.331,2.06,i,.05,1.49,.095,'#17262c');
-    for(let f of [-1,1])piece(2,s*1.18,.47,f*(L/2-2.1),.94,.34,.94,'#222932',0,PI/2);
-    piece(0,s*.89,1,-L/2-.05,.56,.18,.08,'#fff3ba');
-    piece(0,s*.91,1,L/2+.05,.42,.19,.08,'#c22922')
-   }
+   const seat=ride?.run===run&&ride.inside&&ride.door?.coach===j&&clockSec>=ride.start+2.55;
+   if(seat)ride.seat=[u,b,a,base(u,b)];
+   if(rail)transitArt.coach(j,num,head,open,seat);
+   else transitArt.bus(num,head)
   }
  }
+ transitArt.end();
+ stationCrowd.update();stationCrowd.boarding();
  if(ride&&clockSec>ride.run[4].at(-1)[2])haltRide(true)
 }
 function rideView(){
+ $('seatView').hidden=!ride.door||clockSec<ride.start+2.55;
+ if(ride.seat){
+  const [u,b,a,Y]=ride.seat,A=a+clamp(orbit,-.41,.41);
+  cam.position.set(u-.61*cos(a),Y+2.16,b-.61*sin(a));
+  cam.lookAt(cam.position.x-6*cos(A),Y+1.76,cam.position.z-6*sin(A));
+  sun.position.set(u-65,Y+90,b+45);sun.target.position.set(u,Y,b);return
+ }
+ if(ride.door&&clockSec<ride.start+2.55){
+  const [u,b]=ride.door.at(7.4,2.6);
+  cam.position.set(u,depot.floor+2.56,b);cam.lookAt(ride.door.X,depot.floor+1.05,ride.door.Z);return
+ }
+ if(ride.run[0]&&depot.across(x,z)){
+  const a=yaw+orbit;
+  cam.position.set(x-6.25*cos(a)-7*sin(a),depot.floor+2.12,z-6.25*sin(a)+7*cos(a));
+  cam.lookAt(x,depot.floor+1.09,z);return
+ }
  const a=yaw+orbit,d=ride.run[0]?23:14;
  const U=x-sin(a)*d+cos(a)*d*.48,B=z+cos(a)*d+sin(a)*d*.48;
  cam.position.set(U,max(height(U,B)+4,height(x,z)+8),B);
@@ -2200,7 +2481,7 @@ onkeydown=e=>{
  if(hike.tower&&!full&&e.key==='Escape'){hike.summit(false);return}
  if(itemsOpen){if(e.key==='Escape')closeBag();return}
  if(!panelOpen&&!ride&&!full&&!e.repeat){
-  if(e.key.toLowerCase()==='e'){act();return}
+  if(e.key.toLowerCase()==='e'){if(!stationCrowd.enter())act();return}
   if(e.key.toLowerCase()==='i'){openBag(false);return}
  }
  if(room&&e.key==='Escape'){leaveShop();return}
