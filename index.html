@@ -168,6 +168,12 @@ body:is(.map,.aboard,.browsing,.indoors) #jobTarget{display:none}
 #wind{position:relative;height:25px;background:linear-gradient(90deg,#526570 35%,#51ffcc 35% 65%,#526570 65%);margin:20px 0;border-radius:6px}
 #needle{position:absolute;top:-6px;height:37px;width:6px;border-radius:4px;background:white;box-shadow:0 0 0 2px #102730;transform:translateX(-50%)}
 #tie{background:#ffbd52;color:#142934}
+#rideHelp{width:100%;text-align:center;color:#a4e8de;font-weight:500}
+body.aboard #trip{bottom:calc(10px + env(safe-area-inset-bottom));width:min(96vw,780px);padding:7px 10px}
+body.aboard #posture{background:#26665e}
+body.aboard #trip button{font-size:13px;padding:8px}
+body.aboard #trip{bottom:calc(23px + env(safe-area-inset-bottom))}
+@media(max-width:600px){body.aboard #trip{width:95vw}#rideHelp{font-size:11px}}
 </style>
 <dialog id="rope" aria-label="Flaggkrøll på Verket"><b>Flaggkrøll på Verket</b><p id="gust"></p><div id="wind"><div id="needle"></div></div><button id="tie"></button> <button id="untie">Tilbake</button></dialog>
 <button id="jobTarget" hidden></button>
@@ -175,7 +181,7 @@ body:is(.map,.aboard,.browsing,.indoors) #jobTarget{display:none}
 <div id="storeLabel"></div><div id="marketTools"><button id="bag">Sekk</button><button id="jog" hidden>Løp</button><button id="action">Gå ut</button><button id="outside">Gå ut</button></div>
 <div id="inventory" hidden><button id="closeBag">Lukk</button><b id="bagName"></b><div id="money"></div><div id="stats"></div><p id="reply" aria-live="polite"></p><div id="products"></div><button id="switchBag">Sekken</button></div><button id="backCar">Til bilen</button>
 <div id="tools"><button id="sound">Lyd på</button><button id="travelOpen">Reis</button><button id="jobOpen" title="Oppdrag (J)">Oppdrag</button><button id="departures" hidden>Avganger</button></div>
-<section hidden id="places"><strong style="font:700 16px system-ui">Velg vindusplass</strong><small>↑ Kjøreretning</small><div id="seatGrid"></div><small>● Opptatt · Gul er din</small><button id="closePlaces">Lukk</button></section><div id="busAction"></div><button id="trainAction" hidden></button><div id="note" hidden></div><div id="trip"><span id="triptime"></span><span id="journey"></span><button id="stopBus" hidden>STOPP</button><button id="skipBus" hidden>Til avgang</button><button id="pickSeat" hidden></button><button id="look" hidden></button><button id="seatView" hidden>Utside</button><button id="leave">Avslutt</button></div>
+<section hidden id="places"><strong style="font:700 16px system-ui">Velg sete</strong><small>↑ Kjøreretning</small><div id="seatGrid"></div><small>● Opptatt · Gul er din</small><button id="closePlaces">Lukk</button></section><div id="busAction"></div><button id="trainAction" hidden></button><div id="note" hidden></div><div id="trip"><span id="rideHelp">Dra for å se rundt · Piltaster på PC</span><span id="triptime"></span><span id="journey"></span><button id="stopBus" hidden>STOPP</button><button id="skipBus" hidden>Hopp til avgang</button><button id="posture" hidden>Reis deg</button><button id="pickSeat" hidden></button><button id="look" hidden></button><button id="seatView" hidden>Utside</button><button id="leave">Avslutt</button></div>
 <div id="travel" hidden><button id="closeBoard" style="float:right">Lukk</button><b>Reis</b>
 <select id="departure" aria-label="Fra holdeplass"></select>
 <span id="when"></span> <button id="now">Nå</button><button id="station">Til stasjonen</button>
@@ -4007,8 +4013,15 @@ const transitArt=(()=>{
   }
   for(let t of [-5,-.2,4.85])for(let d of [-.32,.32]){
    d+=Math.sign(d)*open*.61;
-   piece(0,1.341,1.59,t+d,.05,2.34,.63,black);
-   piece(0,1.374,1.64,t+d,.04,2.13,.52,'#36545e')
+   if(seat){
+    for(const side of [-1,1])piece(0,1.341,1.59,t+d+side*.29,.07,2.34,.05,black);
+    piece(0,1.341,.9,t+d,.07,.98,.54,black);
+    piece(0,1.341,2.67,t+d,.07,.19,.54,black);
+    piece(0,1.3,1.51,t+d,.06,.045,.59,'#efb33b')
+   }else{
+    piece(0,1.341,1.59,t+d,.05,2.34,.63,black);
+    piece(0,1.374,1.64,t+d,.04,2.13,.52,'#36545e')
+   }
   }
   display(num,head,2.77,-5.973,2.41,.51);
   display(num,'',2.53,5.964,.96,.49,true);
@@ -4128,7 +4141,7 @@ const cabin=(()=>{
  const boarders=[4,7,0],regulars=[3,10],busCoats=['#d6973a','#43708b','#944444'];
  const panel=$('places'),pick=$('pickSeat'),look=$('look');
  function choose(i){
-  ride.place=i;ride.inside=true;ride.window=true;orbit=0;panel.hidden=true
+  ride.place=i;ride.inside=true;ride.standing=false;ride.window=true;reset();panel.hidden=true
  }
  for(const [i,s] of layout.entries()){
   const b=document.createElement('button');
@@ -4139,23 +4152,36 @@ const cabin=(()=>{
  }
  pick.onclick=()=>panel.hidden=!panel.hidden;
  $('closePlaces').onclick=()=>panel.hidden=true;
- look.onclick=()=>{ride.window=!ride.window;orbit=0};
- $('seatView').onclick=()=>{ride.inside=!ride.inside;orbit=0;panel.hidden=true};
- function controls(r){
+ function reset(){orbit=0;ride.pitch=0}
+ function tilt(r,d){r.pitch=clamp((r.pitch||0)+d,r.inside?-1.1:-.31,r.inside?1.1:.95)}
+ $('posture').onclick=()=>{
+  ride.standing=!ride.standing;ride.inside=true;ride.window=false;panel.hidden=true;reset()
+ };
+ look.onclick=()=>{ride.window=!ride.window;reset()};
+ $('seatView').onclick=()=>{ride.inside=!ride.inside;reset();panel.hidden=true};
+ function controls(r,dt){
   const ready=clockSec>=r.start+2.55&&!r.exit;
+  $('posture').hidden=!ready;
+  $('rideHelp').hidden=!ready||clockSec-r.start>11;
   pick.hidden=$('seatView').hidden=!ready;look.hidden=!ready||!r.inside;
   if(!ready){panel.hidden=true;return}
-  if(r.place==null)choose(r.run[0]?8:9);
-  pick.textContent='Sete '+layout[r.place].label;
-  look.textContent=r.window?'Kupé':'Vindu';
+  if(r.place==null){choose(r.run[0]?6:1);r.window=false}
+  orbit+=dt*1.85*((keys.arrowright?1:0)-(keys.arrowleft?1:0));
+  tilt(r,dt*1.25*((keys.arrowup?1:0)-(keys.arrowdown?1:0)));
+  $('posture').textContent=r.standing?'Sett deg':'Reis deg';
+  pick.textContent=r.standing?'Velg sete':'Sete '+layout[r.place].label;
+  look.textContent=r.window?'Se frem':'Vindu';
   $('seatView').textContent=r.inside?'Utside':'Inne';
   for(const [i,b] of Array.from($('seatGrid').children).entries())b.setAttribute('aria-pressed',String(i===r.place))
  }
  function view(r){
   const {side,z}=layout[r.place],rail=r.run[0];
-  const angle=(r.window?side*PI/2:z<0?PI+side*.16:-side*.16)+orbit;
-  const eye=new T.Vector3(side*(r.window?(rail?.85:.76):.22),(rail?.925:.62)+(r.window?1.26:1.51),z-.11);
-  const target=eye.clone().add(new T.Vector3(sin(angle),-.055,-cos(angle)));
+  // Rotate about a fixed eye position, also when switching window/aisle presets.
+  const angle=(r.window?side*PI/2:r.standing?0:-side*.48)+orbit;
+  const floor=rail?.925:.62;
+  const eye=r.standing?new T.Vector3(-.29,floor+1.69,.25):
+   new T.Vector3(side*(rail?.79:.7),floor+1.41,z-.14);
+  const target=eye.clone().add(new T.Vector3(sin(angle),Math.tan(r.pitch-.06),-cos(angle)));
   cam.position.copy(eye.applyMatrix4(r.seat));cam.lookAt(target.applyMatrix4(r.seat))
  }
  function human(x,y,z,coat,sit,step,dir){
@@ -4190,6 +4216,8 @@ const cabin=(()=>{
    const u=side*dx;
    piece(0,u,floor+.23,z,.36,.43,.38,'#263942');
    piece(0,u,floor+.44,z-.1,.69,.13,.55,fabric);
+   if(ride?.seat&&ride.run===run&&j===(ride.door?.coach??(rail?1:0))&&!ride.standing&&
+      layout[ride.place].z===z&&layout[ride.place].side===side)continue;
    piece(0,u,floor+.83,z+.23,.68,.94,.13,fabric,.09);
    piece(0,u,floor+1.22,z+.26,.56,.2,.15,rail?'#4c9598':'#5585a0');
    piece(0,u-side*.342,floor+.66,z-.06,.06,.065,.46,'#24343c')
@@ -4232,7 +4260,7 @@ const cabin=(()=>{
    human(x,floor,door+(p.z-door)*clamp((t-.8)/walk,0,1),coat,sit,t*7,arrive>0?-1:Math.sign(p.z-door))
   }
  }
- return {controls,view,draw,busCoats}
+ return {controls,view,draw,busCoats,tilt}
 })();
 
 // Expand minute-resolution calls into distinct arrival, dwell and travel intervals.
@@ -4346,9 +4374,9 @@ const busService=(()=>{
   const next=r.to||nextRide(r);
   if(next&&!r.to&&!r.run[4].some(c=>c[5]>next[5]&&c[4]&&local(c)))r.to=next;
   stop.hidden=!next;stop.disabled=!!r.requested||!!r.exit;stop.textContent=r.requested?'Stopp bestilt':r.to?'Siste stopp':'STOPP';
-  skip.hidden=left<9||elapsed<2.6;
+  skip.hidden=left<=2||elapsed<2.55;
   $('journey').textContent=r.run[1]+' · '+(next?(r.to?'Av på ':'Neste ')+GTFS.stops[next[0]][2]:'Kartgrense');
-  $('triptime').textContent=elapsed<2.5?'Går om bord':left>0?'Avgang om '+Math.ceil(left)+' s':hhmm(clockSec)+(r.run.delay>=5?' · +'+Math.floor(r.run.delay)+' s':'');
+  $('triptime').textContent=elapsed<2.55?'Går om bord':left>0?'Avgang om '+Math.ceil(min(left,max(0,6-elapsed)+2))+' s':hhmm(clockSec)+(r.run.delay>=5?' · +'+Math.floor(r.run.delay)+' s':'');
   if(elapsed<2.5){
    const door=bay(r.run,r.call),[g,h]=door.at(2.65,5),[e,f]=door.at(.85,5),p=min(1,elapsed/1.5),k=clamp(elapsed-1.5,0,1);
    const U=r.origin[0]+(g-r.origin[0])*p+(e-g)*k,B=r.origin[1]+(h-r.origin[1])*p+(f-h)*k;
@@ -4368,7 +4396,7 @@ const busService=(()=>{
    cam.position.set(u+7*cos(a)+(offset-2)*sin(a),Y+2.4,b+7*sin(a)-(offset-2)*cos(a));
    cam.lookAt(u+1.6*cos(a)+offset*sin(a),Y+1.43,b+1.6*sin(a)-offset*cos(a));return
   }
-  cam.position.set(u+9*cos(a+orbit)-10*sin(a+orbit),Y+5,b+9*sin(a+orbit)+10*cos(a+orbit));cam.lookAt(u,Y+1.4,b)
+  cam.position.set(u+9*cos(a+orbit)-10*sin(a+orbit),Y+max(1.1,5+12*(r.pitch||0)),b+9*sin(a+orbit)+10*cos(a+orbit));cam.lookAt(u,Y+1.4,b)
  }
  return {inside,opening,enter,view,update}
 })();
@@ -4695,7 +4723,6 @@ $('leave').onclick=()=>haltRide(false);
 $('station').onclick=()=>{closeBoard();resetCar();x=-52;z=1498;yaw=depot.A;mode=0};
 function transport(dt){
  transitArt.begin();
- if(ride){ride.seat=null;cabin.controls(ride)}
  if(!panelOpen&&!full){
   if(liveClock){
    const [date,t]=oslo();
@@ -4703,6 +4730,16 @@ function transport(dt){
    clockSec=t+Date.now()%1000/1000
   }else clockSec+=dt;
   if(!ride&&clockSec>=86400){clockSec-=86400;loadDay(shiftDate(gameDay,1))}
+ }
+ // Advance time before choosing a seat. The camera and boarding animation
+ // must cross the boarding threshold together, including at low frame rates.
+ if(ride){
+  if(!ride.run[0]&&dt>0){
+   const stop=busService.inside(ride.run,clockSec);
+   if(stop&&stop!==ride.to&&clockSec-max(stop[1],ride.start)>=6&&stop[2]-clockSec>2)
+    clockSec=stop[2]-2
+  }
+  ride.seat=null;cabin.controls(ride,dt)
  }
  busTraffic.begin();
  for(let run of lines){
@@ -4727,7 +4764,7 @@ function transport(dt){
    const base=rail?depot.rails:height;
    pose(u,base(u,b),b,a,Math.atan((base(e,f)-base(q,r))/L));
    const mine=ride?.run===run&&(ride.door?.coach??(rail?1:0))===j;
-   const seat=mine&&ride.inside&&!ride.exit&&clockSec>=ride.start+2.55;
+   const seat=mine&&ride.inside&&!ride.exit&&ride.place!=null;
    if(seat)ride.seat=parentActor.matrix.clone();
    if(rail)transitArt.coach(j,num,head,open,seat);
    else transitArt.bus(num,head,busService.opening(busService.inside(run,clockSec)),seat);
@@ -4754,7 +4791,7 @@ function rideView(){
   const p=clamp(max(-t-18,t-76)/100,0,1),k=p*p*(3-2*p);
   const tunnel=clamp((z-1800)/85,0,1);
   const side=(6.25+4.8*k)*(1-tunnel)+2.7*tunnel,back=7+16*k,y=depot.rails(x,z);
-  cam.position.set(x+side*cos(a)-back*sin(a),y+2.98+5*k-3.1*tunnel,z+side*sin(a)+back*cos(a));
+  cam.position.set(x+side*cos(a)-back*sin(a),y+max(1.2,2.98+5*k-3.1*tunnel+10*(ride.pitch||0)),z+side*sin(a)+back*cos(a));
   cam.lookAt(x,y+1.95,z);return
  }
  const a=yaw+orbit,d=14;
@@ -5496,14 +5533,18 @@ onkeydown=e=>{
  }
  if(room&&e.key==='Escape'){leaveShop();return}
  if(room&&!['w','s','a','d','arrowup','arrowdown','arrowleft','arrowright'].includes(e.key.toLowerCase()))return;
+ if(ride&&e.key.startsWith('Arrow')){e.preventDefault();keys[e.key.toLowerCase()]=true;return}
  if(panelOpen||ride){if(e.key==='Escape'){if(ride)haltRide(false);else closeBoard()}return}
  let k=e.key.toLowerCase();if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();
  if(!e.repeat){if(k==='b')returnToCar();if(k==='v')$('road').click();if(k==='r')resetCar();if(k==='c')$('view').click();if(k==='m'||(k==='escape'&&full))$('expand').click()}
  keys[k]=true
 };
 onkeyup=e=>keys[e.key.toLowerCase()]=false;onblur=()=>{keys={};drag=null};
-el.onpointerdown=e=>{drag=e.clientX;el.setPointerCapture(e.pointerId)};
-el.onpointermove=e=>{if(drag!==null){orbit+=(e.clientX-drag)*.007;drag=e.clientX}};
+let dragY=0;
+el.onpointerdown=e=>{dragY=e.clientY;drag=e.clientX;el.setPointerCapture(e.pointerId)};
+el.onpointermove=e=>{if(drag!==null){orbit+=(e.clientX-drag)*.007;
+ if(ride)cabin.tilt(ride,(dragY-e.clientY)*.006);
+ dragY=e.clientY;drag=e.clientX}};
 el.onlostpointercapture=()=>drag=null;
 document.querySelectorAll('[data-key]').forEach(b=>{
  b.onpointerdown=e=>{b.classList.add("active");b.setPointerCapture(e.pointerId);keys[b.dataset.key]=true};
