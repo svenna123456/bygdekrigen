@@ -138,11 +138,22 @@ body:is(.map,.aboard,.browsing,.indoors) #busAction{display:none}
 #stopBus{background:#cb3029;border:2px solid white;border-radius:24px;font-size:14px;min-width:82px}
 #stopBus:disabled{background:#fbb347;color:#142833}
 @media(max-height:510px){#busAction{bottom:calc(var(--bottom,20px) + 74px);max-width:42vw}}
+#places{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:8;border-radius:18px;padding:16px;background:#112a35fa;text-align:center;box-shadow:0 10px 55px #0007}
+#seatGrid{display:grid;grid-template-columns:repeat(2,66px);gap:5px 32px;margin:9px auto;background:linear-gradient(90deg,transparent 49%,#ffffff21 49%,#ffffff21 51%,transparent 51%)}
+#seatGrid button{height:clamp(30px,9vh,44px);padding:4px;background:#256664;border-bottom:4px solid #48928d}
+#seatGrid button:disabled{background:#344851;border-color:#465b64;color:#a1b0b3;cursor:default}
+#seatGrid button[aria-pressed=true],#pickSeat{background:#ffbe57;color:#142833;border-color:#da923c}
+#places small{letter-spacing:.4px;font-size:12px;margin:6px 0}
+body.aboard #trip{bottom:6%;flex-wrap:wrap;justify-content:center;max-width:97vw;white-space:normal;width:max-content}
+body.aboard #trip button{min-height:40px}
+body.aboard header{display:none}
+@media(max-width:600px){body.aboard #trip{padding:8px;gap:5px}body.aboard #trip button{padding:7px}#journey{max-width:62vw}}
+@media(max-height:440px){#places{padding:6px}#seatGrid{margin:3px auto;gap:3px 26px}#places small{margin:3px}}
 </style>
 <div id="storeLabel"></div><div id="marketTools"><button id="bag">Sekk</button><button id="jog" hidden>Løp</button><button id="action">Gå ut</button><button id="outside">Gå ut</button></div>
 <div id="inventory" hidden><button id="closeBag">Lukk</button><b id="bagName"></b><div id="money"></div><div id="stats"></div><p id="reply" aria-live="polite"></p><div id="products"></div><button id="switchBag">Sekken</button></div><button id="backCar">Til bilen</button>
 <div id="tools"><button id="sound">Lyd på</button><button id="travelOpen">Reis</button><button id="departures" hidden>Avganger</button></div>
-<div id="busAction"></div><button id="trainAction" hidden></button><div id="note" hidden></div><div id="trip"><span id="triptime"></span><span id="journey"></span><button id="stopBus" hidden>STOPP</button><button id="skipBus" hidden>Til avgang</button><button id="seatView" hidden>Utside</button><button id="leave">Avslutt</button></div>
+<section hidden id="places"><strong style="font:700 16px system-ui">Velg vindusplass</strong><small>↑ Kjøreretning</small><div id="seatGrid"></div><small>● Opptatt · Gul er din</small><button id="closePlaces">Lukk</button></section><div id="busAction"></div><button id="trainAction" hidden></button><div id="note" hidden></div><div id="trip"><span id="triptime"></span><span id="journey"></span><button id="stopBus" hidden>STOPP</button><button id="skipBus" hidden>Til avgang</button><button id="pickSeat" hidden></button><button id="look" hidden></button><button id="seatView" hidden>Utside</button><button id="leave">Avslutt</button></div>
 <div id="travel" hidden><button id="closeBoard" style="float:right">Lukk</button><b>Reis</b>
 <select id="departure" aria-label="Fra holdeplass"></select>
 <span id="when"></span> <button id="now">Nå</button><button id="station">Til stasjonen</button>
@@ -544,17 +555,28 @@ const depot=(()=>{
  const local=(X,Z)=>[(X+95.77)*C+(Z-1476.035)*S,(X+95.77)*S-(Z-1476.035)*C];
  const near=(X,Z)=>abs(X+96)<112&&abs(Z-1476)<134;
  const across=(X,Z)=>{let [u,t]=local(X,Z);return abs(u)<22&&t>-44&&t<102};
- const profile=t=>clamp(min((t+65)/22,(124-t)/22),0,1);
+ const smooth=n=>{n=clamp(n,0,1);return n*n*(3-2*n)};
  function rails(X,Z){
-  let h=elev(X,Z);if(!near(X,Z))return h;
-  let [u,t]=local(X,Z);return abs(u)<8?h+(rail-h)*profile(t):h
+  const [u,t]=local(X,Z);
+  // The terrain grid contains the valley bottom, not the railway deck.
+  // Interpolate between the two approaches and ease into the embankments.
+  if(X>=952&&X<=1080)return 1.62-(X-952)*.0081;
+  const gap=max(0,-43-t,t-101);
+  if(!gap)return rail;
+  const grade=rail+(t<0?.003:-.011)*gap;
+  const angle=X>700?1:A;
+  let y=0;
+  for(let i=-12;i<=12;i+=2)y+=elev(X+i*sin(angle),Z-i*cos(angle))/13;
+  if(X>925&&X<1100){
+   const k=smooth(X<952?(X-925)/27:(1100-X)/20);
+   y+=(1.62-(X-952)*.0081-y)*k
+  }
+  return grade+(y-grade)*smooth((gap-28)/82)
  }
- function align(run,X,Z,a){
-  if(!near(X,Z))return [X,Z,a];
-  let [u,t]=local(X,Z),w=profile(t);
-  if(!w||abs(u)>9)return [X,Z,a];
-  let forward=cos(a-A)>0;
-  return [...point(u+((forward?-2.35:2.35)-u)*w,t),a+Math.atan2(sin(A+(forward?0:PI)-a),cos(A+(forward?0:PI)-a))*w]
+ function align(X,Z,north){
+  const [u,t]=local(X,Z);
+  const w=smooth(min(t+135,195-t)/80);
+  return point(u+((north?2.35:-2.35)-u)*w,t)
  }
  // One surface per corridor, except under the bridge. Retain the level of the previous step there.
  const mid=(top+floor)/2;
@@ -679,7 +701,7 @@ const depot=(()=>{
   }
   part(26.5,top+1.12,2.15,.11,2.44,.11,steel);
   for(let side of [-1,1]){
-   let s=side,n=s<0?'1':'2';
+   let s=side,n=s>0?'1':'2';
    // A flush continuous walking surface, separate from the ballast.
    slab(s*8.03,29,7.66,144,floor,1.6,'#988f81');
    slab(s*4.48,29,.56,144,floor+.012,.17,'#e7e4d9');
@@ -695,6 +717,14 @@ const depot=(()=>{
      let h=floor+.32+tier*.64;
      part(s*stoneU,h,j+.5+(tier%2)*.24,.58,.62,1.96,['#767975','#8e8b82','#99958c','#666c6c'][(j+tier*7+99)%4])
     }
+   }
+   // Solid returns around both landings, continuous to the existing platform wall.
+   for(const [inner,a,b] of [[16.62,-10.92,-2],[13.04,-19.5,-10.92],[11.65,-43,-19.5],[13.4,-2,2]]){
+    const width=18.37-inner,u=s*(inner+width/2);
+    slab(u,(a+b)/2,width,b-a,top,top-floor+.2,concrete);
+    slab(u,(a+b)/2,width+.05,b-a,top+.12,.14,edge);
+    for(let k=1;k<9;k++)part(s*inner,floor+k*.64,(a+b)/2,.028,.024,b-a,'#787a74');
+    for(let t=a+2;t<b;t+=2)part(s*inner,mid,t,.03,top-floor,.025,'#787a74')
    }
    function flight(u,w,t,dir,start){
     for(let j=0;j<18;j++){
@@ -824,7 +854,7 @@ const depot=(()=>{
    stroke([s*16.6,0],[s*16.6,67],2,'#8ae6d1');
    stroke([s*16.6,67],[s*8,67],2,'#8ae6d1');
    let [u,b]=point(s*8,30);c.font='bold '+20/S+'px Arial';c.fillStyle='#fff';c.strokeStyle='#152f48';c.lineWidth=6/S;
-   c.strokeText(s<0?'1':'2',u-5/S,b);c.fillText(s<0?'1':'2',u-5/S,b)
+   c.strokeText(s>0?'1':'2',u-5/S,b);c.fillText(s>0?'1':'2',u-5/S,b)
   }
   stroke([-21,0],[28,0],5,'#ffc262');stroke([28,0],[46,5],5,'#ffc262')
  }
@@ -859,13 +889,34 @@ const depot=(()=>{
 
 
 const inWorld=(u,b)=>abs(u)<1064&&b> -1064&&b<1635;
+// Use the opposite surveyed path in reverse. Both trains now open to the right.
+const railPaths=['274','275'].map(id=>{
+ const r=GTFS.runs.find(r=>r[0]&&r[4].some(c=>c[0]===id));
+ const line=GTFS.paths[r[3]],zero=r[4].find(c=>c[0]===id)[5];
+ return {line,zero}
+});
+for(const [id,s] of [['274',1],['275',-1]])GTFS.stops[id].splice(0,2,...depot.point(s*7.6,25));
+function railPoint(run,m){
+ const stop=run[4].find(c=>c[0]==='274'||c[0]==='275');
+ if(!stop)return;
+ const north=stop[0]==='274',{line,zero}=railPaths[north?1:0];
+ function sample(d){
+  const at=zero+stop[5]-d;
+  let i=1;while(i<line.length-1&&line[i][2]<at)i++;
+  const [u,b,a]=line[i-1],[x,z,y]=line[i],p=(at-a)/(y-a||1);
+  return depot.align(u+(x-u)*p,b+(z-b)*p,north)
+ }
+ const [u,b]=sample(m-7),[x,z]=sample(m+7);
+ return [...sample(m),Math.atan2(x-u,b-z)]
+}
 const localStops=Object.entries(GTFS.stops).filter(([,p])=>inWorld(...p));
 function routePoint(run,m){
+ if(run[0]){const pt=railPoint(run,m);if(pt)return pt}
  const line=GTFS.paths[run[3]];
  let j=1;
  while(j<line.length-1&&line[j][2]<m)j++;
  let [u,b,d]=line[j-1],[e,f,l]=line[j],a=Math.atan2(e-u,b-f),t=clamp((m-d)/(l-d||1),0,1);
- if(run[0])return depot.align(run,u+(e-u)*t,b+(f-b)*t,a);
+ if(run[0])return [u+(e-u)*t,b+(f-b)*t,a];
  let lane=1.16;
  if(!run[0]&&abs(u+73)<40&&abs(b-1499)<40){
   const bay=run[4].find(c=>c[0]==='5521');
@@ -889,6 +940,13 @@ for(let id of ['274','275']){
   rail.push([u,b]);
   let y=depot.rails(u,b),Y=depot.rails(e,f),L=hypot(e-u,f-b),angle=Math.atan2(f-b,e-u),slope=Math.atan2(Y-y,L);
   add((u+e)/2,(y+Y)/2-.11,(b+f)/2,L+.24,.33,3.7,'#706965',angle,cube,slope);
+  if(u>950&&u<1070){
+   add((u+e)/2,(y+Y)/2-.75,(b+f)/2,L+.18,1.06,4.48,'#858986',angle,cube,slope);
+   if(rail.length%5===0){
+    const bottom=elev(u,b)-.65;
+    if(y-bottom>1.2)add(u,(y+bottom)/2-.51,b,1.65,y-bottom-1,3.3,'#898d89',angle)
+   }
+  }
   for(let side of [-.74,.74])add((u+e)/2+side*cos(a),(y+Y)/2+.105,(b+f)/2+side*sin(a),L+.15,.13,.12,'#bcb9af',angle,cube,slope);
   for(let j=0;j<5;j++)add(u+(e-u)*j/5,y+(Y-y)*j/5+.045,b+(f-b)*j/5,.19,.1,2.35,'#493f39',angle)
  }
@@ -1428,8 +1486,9 @@ function carMotion(dt){
 
 
 // Small moving objects share geometry and draw calls.
+const actorCapacity=6400;
 const actors=[cube,new T.SphereGeometry(.5,9,7),new T.CylinderGeometry(.5,.5,1,12)].map(geometry=>{
- const mesh=new T.InstancedMesh(geometry,new T.MeshLambertMaterial(),3200);
+ const mesh=new T.InstancedMesh(geometry,new T.MeshLambertMaterial(),actorCapacity);
  mesh.frustumCulled=false;mesh.castShadow=true;mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
  scene.add(mesh);return mesh
 });
@@ -1438,7 +1497,7 @@ function pose(X,Y,Z,a,slope=0){
  parentActor.position.set(X,Y,Z);parentActor.rotation.set(slope,-a,0,'YXZ');parentActor.updateMatrix()
 }
 function piece(i,X,Y,Z,w,h,d,col,rx=0,rz=0){
- let m=actors[i];if(m.count>=3200)return;
+ let m=actors[i];if(m.count>=actorCapacity)return;
  limb.position.set(X,Y,Z);limb.scale.set(w,h,d);limb.rotation.set(rx,0,rz);
  limb.updateMatrix();limb.matrix.premultiply(parentActor.matrix);
  m.setMatrixAt(m.count,limb.matrix);m.setColorAt(m.count++,shade.set(col))
@@ -1651,23 +1710,8 @@ const transitArt=(()=>{
    }
   }
   for(let s of [-1,1]){
-   if(seat&&s===-1){
-    // Looking out through a real opening in the moving carriage.
-    piece(0,-1.37,1.28,0,.13,.81,7.9,'#ced6d6');
-    piece(0,-1.37,2.96,0,.13,.35,7.9,'#e0e9e6');
-    piece(0,-1.19,1.64,0,.36,.08,7.9,'#687479');
-    piece(0,-1.285,1.7,0,.11,.07,7.9,'#263238');
-    piece(0,-1.285,2.78,0,.11,.08,7.9,'#263238');
-    for(let d of [-1,1]){
-     piece(0,-1.35,2.24,d*2.52,.14,1.11,2.87,glass);
-     piece(0,-1.27,2.24,d*1.10,.12,1.16,.115,'#27363e');
-     piece(0,-1.21,2.24,d*1.21,.16,1.16,.14,'#d4dedd');
-     piece(0,-.78,1.79,d*.98,.81,.94,.19,'#1a5359');
-     piece(0,-.78,2.24,d*.98,.78,.25,.2,'#437276')
-    }
-    continue
-   }
    for(let [c,l] of [[0,7.9],[-1,0],[1,0]]){
+    if(seat&&l)continue;
     if(!l){l=c===end?1.48:3.95;c*=5.55+l*.5}
     piece(0,s*1.366,1.96,c,.12,2.11,l,white);
     piece(0,s*1.433,2.31,c,.04,1.17,l,glass);
@@ -1680,7 +1724,7 @@ const transitArt=(()=>{
     }
    }
    for(let f of [-1,1]){
-    let center=f*4.75,slide=s===-1?open:0;
+    let center=f*4.75,slide=s===1?open:0;
     piece(0,s*1.21,.925,center,.56,.065,1.64,'#f0cb5c');
     for(let p of [-1,1]){
      let z0=center+p*(.4+slide*.78);
@@ -1713,33 +1757,31 @@ const transitArt=(()=>{
   piece(0,0,2.97,0,2.54,.32,11.78,green);
   piece(0,0,.43,0,2.54,.24,11.78,black);
   for(let f of [-1,1]){
+   if(seat&&f<0){
+    piece(0,0,.97,-5.84,2.54,.74,.12,green);
+    piece(0,0,1.35,-5.64,2.45,.14,.48,black);
+    piece(0,0,2.66,-5.81,2.54,.36,.16,black);
+    for(let s of [-1,1])piece(0,s*1.19,2,-5.83,.16,1.42,.15,black);
+    continue
+   }
    piece(0,0,1.7,5.86*f,2.56,2.7,.12,green);
    piece(0,0,2.06,5.89*f,2.59,1.54,.06,black)
   }
   for(let [z0,L] of [[-5.76,.26],[-2.6,3.5],[2.33,3.75],[5.7,.36]]){
    piece(0,1.23,.87,z0,.12,.93,L,green);
-   if(!seat||z0!==-2.6)piece(0,1.23,2.06,z0,.12,1.52,L,black)
+   if(!seat||abs(z0)>5)piece(0,1.23,2.06,z0,.12,1.52,L,black)
   }
-  piece(0,-1.23,1.69,0,.12,2.73,11.75,green);
-  piece(0,-1.29,2.06,0,.06,1.53,11.76,black);
-  for(let j=-4;j<=4;j++){
-   piece(0,-.67,1.17,j,.71,.86,.17,'#344959');
-   piece(0,-.67,.86,j-.23,.71,.14,.55,'#486878')
-  }
-  if(seat){
-   for(let d of [-1,1]){
-    piece(0,1.19,2.03,-1.85+d*.98,.17,1.63,.17,black);
-    piece(0,.88,1.26,-1.85+d*.94,.74,1.35,.13,'#2a5361')
-   }
-   piece(0,1.1,1.32,-2.6,.37,.12,3.52,'#343e47')
-  }
+  if(!seat){
+   piece(0,-1.23,1.69,0,.12,2.73,11.75,green);
+   piece(0,-1.29,2.06,0,.06,1.53,11.76,black)
+  }else for(let s of [-1,1])piece(0,-1.23,1.69,s*4.92,.13,2.73,1.96,black);
   piece(0,0,3.12,0,2.52,.17,11.71,'#e7e9df');
   piece(0,0,3.29,.41,1.89,.24,5.9,'#ccd3ce');
-  piece(0,0,2.04,-5.935,2.41,1.44,.03,'#304d5b');
+  if(!seat)piece(0,0,2.04,-5.935,2.41,1.44,.03,'#304d5b');
   piece(0,0,1.16,-5.929,2.49,.3,.04,black);
   piece(0,0,.52,0,2.55,.2,11.86,'#3c484a');
   for(let s of [-1,1]){
-   if(s<0)for(let i=0;i<7;i++)piece(0,s*1.305,2.06,-5.08+1.68*i,.04,1.36,1.57,'#2b4551');
+   if(!seat&&s<0)for(let i=0;i<7;i++)piece(0,s*1.305,2.06,-5.08+1.68*i,.04,1.36,1.57,'#2b4551');
    for(let f of [-3.62,3.56]){
     piece(2,s*1.21,.49,f,.97,.3,.97,'#202329',0,PI/2);
     piece(2,s*1.372,.49,f,.55,.046,.55,'#aebbb9',0,PI/2)
@@ -1771,7 +1813,7 @@ const stationCrowd=(()=>{
   if(!parked||ride||room||full||itemsOpen||panelOpen||!depot.across(x,z))return;
   const [u,t]=depot.local(x,z);
   if(abs(u)<4.4||abs(u)>11.59||abs(depot.walkHeight(x,z)-depot.floor)>.1)return;
-  return u<0?'274':'275'
+  return u>0?'274':'275'
  }
  function next(id){
   let result;
@@ -1786,11 +1828,12 @@ const stationCrowd=(()=>{
    let [u,b,a]=routePoint(run,c[5]+(1.5-i)*19.2);
    for(let d of [-4.75,4.75]){
     let X=u+sin(a)*d,Z=b-cos(a)*d;
-    result.push({X,Z,a,coach:i,at:(r,l=0)=>[X-r*cos(a)+l*sin(a),Z-r*sin(a)-l*cos(a)]})
+    result.push({X,Z,a,coach:i,at:(r,l=0)=>[X+r*cos(a)+l*sin(a),Z+r*sin(a)-l*cos(a)]})
    }
   }
   return result
  }
+ const coat=(i,q,id)=>colors[(i+q+(id==='274'?2:0))%8];
  function people(item,id){
   let {run,c}=item,elapsed=clockSec-c[1],remaining=c[2]-clockSec;
   const exits=doors(run,c);
@@ -1805,13 +1848,13 @@ const stationCrowd=(()=>{
    let t=elapsed-1.1-phase;
    if(t>0&&t<26){
     let r=min(5.54,1.04+t*1.38),l=max(0,t-3.26)*(i%2?1:-1)*.97;
-    draw(r,l,door.a+(t<3.26?-PI/2:i%2?0:PI),t*6,colors[(i+3)%8])
+    draw(r,l,door.a+(t<3.26?PI/2:i%2?0:PI),t*6,colors[(i+3)%8])
    }
    for(let q=0;q<(i%2?1:2);q++){
     let start=6+phase+q*3.8+i*.42,progress=clamp((elapsed-start)/3.7,0,1);
     if(progress>=1)continue;
     let r=4.52+q*.82,l=(i%2?1:-1)*(1.06+q*.46);
-    draw(r-(r-.87)*progress,l*(1-clamp(progress*2,0,1)),door.a+PI/2,progress?progress*21:0,colors[(i+q+(id==='274'?2:0))%8])
+    draw(r-(r-.87)*progress,l*(1-clamp(progress*2,0,1)),door.a-PI/2,progress?progress*21:0,coat(i,q,id))
    }
   }
   if(nearby()!==id)return;
@@ -1854,18 +1897,129 @@ const stationCrowd=(()=>{
    const [u,b]=door.at(2.8),p=clamp(t/1.35,0,1),q=clamp((t-1.35)/1.1,0,1);
    const [U,B]=door.at(.88);
    x=origin[0]+(u-origin[0])*p+(U-u)*q;z=origin[1]+(b-origin[1])*p+(B-b)*q;
-   person(x,z,t<1.35?Math.atan2(u-origin[0],origin[1]-b):door.a+PI/2,t*8,'#ed5922',depot.floor)
+   person(x,z,t<1.35?Math.atan2(u-origin[0],origin[1]-b):door.a-PI/2,t*8,'#ed5922',depot.floor)
   }
   $('triptime').textContent=t<2.45?'Går om bord':clockSec<call[2]?'Avgang om '+Math.ceil(call[2]-clockSec)+' s':hhmm(clockSec)
  }
- $('seatView').onclick=()=>{
-  if(!ride?.door&&!ride?.bus)return;
-  ride.inside=!ride.inside;orbit=0;$('seatView').textContent=ride.inside?'Utside':'Vindu'
- };
  button.onclick=enter;
- return {update,enter,boarding}
+ return {update,enter,boarding,coat}
 })();
 
+
+// Coordinates are local to the vehicle, with negative Z towards the driver.
+const cabin=(()=>{
+ const layout=Array.from({length:12},(_,i)=>({
+  side:i%2?1:-1,z:[-3.48,-2.45,-1.42,1.42,2.45,3.48][i>>1],label:1+(i>>1)+(i%2?'B':'A')
+ }));
+ const boarders=[4,7,0],regulars=[3,10],busCoats=['#d6973a','#43708b','#944444'];
+ const panel=$('places'),pick=$('pickSeat'),look=$('look');
+ function choose(i){
+  ride.place=i;ride.inside=true;ride.window=true;orbit=0;panel.hidden=true
+ }
+ for(const [i,s] of layout.entries()){
+  const b=document.createElement('button');
+  b.disabled=boarders.includes(i)||regulars.includes(i);
+  b.textContent=b.disabled?'●':s.label;
+  b.setAttribute('aria-label',s.label+(b.disabled?' opptatt':s.side<0?' venstre':' høyre'));
+  b.onclick=()=>choose(i);$('seatGrid').append(b)
+ }
+ pick.onclick=()=>panel.hidden=!panel.hidden;
+ $('closePlaces').onclick=()=>panel.hidden=true;
+ look.onclick=()=>{ride.window=!ride.window;orbit=0};
+ $('seatView').onclick=()=>{ride.inside=!ride.inside;orbit=0;panel.hidden=true};
+ function controls(r){
+  const ready=clockSec>=r.start+2.55&&!r.exit;
+  pick.hidden=$('seatView').hidden=!ready;look.hidden=!ready||!r.inside;
+  if(!ready){panel.hidden=true;return}
+  if(r.place==null)choose(r.run[0]?8:9);
+  pick.textContent='Sete '+layout[r.place].label;
+  look.textContent=r.window?'Kupé':'Vindu';
+  $('seatView').textContent=r.inside?'Utside':'Inne';
+  for(const [i,b] of Array.from($('seatGrid').children).entries())b.setAttribute('aria-pressed',String(i===r.place))
+ }
+ function view(r){
+  const {side,z}=layout[r.place],rail=r.run[0];
+  const angle=(r.window?side*PI/2:z<0?PI+side*.16:-side*.16)+orbit;
+  const eye=new T.Vector3(side*(r.window?(rail?.85:.76):.22),(rail?.925:.62)+(r.window?1.26:1.51),z-.11);
+  const target=eye.clone().add(new T.Vector3(sin(angle),-.055,-cos(angle)));
+  cam.position.copy(eye.applyMatrix4(r.seat));cam.lookAt(target.applyMatrix4(r.seat))
+ }
+ function human(x,y,z,coat,sit,step,dir){
+  const h=y-.39*sit,skin='#d99f79',pants='#263646';
+  piece(1,x,h+1.18,z,.46,.68,.34,coat);
+  piece(1,x,h+1.61,z+.026*dir,.28,.34,.27,skin);
+  piece(1,x,h+1.70,z,.3,.214,.29,'#49352a');
+  for(const s of [-1,1]){
+   const swing=s*.38*sin(step)*(1-sit),a=swing-dir*sit*PI/2;
+   const u=x+s*.105,k=z-.42*sin(a);
+   piece(2,u,h+.89-.21*cos(a),z-.21*sin(a),.15,.45,.15,pants,a);
+   piece(2,u,y+.275,k-.22*sin(swing),.145,.45,.145,pants,swing);
+   piece(1,u,y+.09,k-.42*sin(swing)+dir*.05,.18,.14,.28,'#252930');
+   piece(2,x+s*.23,h+1.15,z+dir*.1*sit,.12,.55,.13,coat,-swing-dir*.38*sit);
+   piece(1,x+s*.23,h+.9,z+dir*.21*sit+.22*sin(swing),.13,.15,.14,skin)
+  }
+ }
+ function draw(run,j,call){
+  const rail=run[0],floor=rail?.925:.62,w=rail?1.31:1.15,dx=rail?.85:.76;
+  const fabric=rail?'#156267':'#315675',roof=rail?2.98:2.8;
+  for(const s of [-1,1]){
+   for(const [z,len] of rail||s<0?[[0,7.9]]:[[-2.6,3.5],[2.33,3.75]]){
+    piece(0,s*w,floor+.37,z,.11,.77,len,'#d0d9d8');
+    piece(0,s*w,floor+.76,z,.19,.07,len,'#495862')
+   }
+   piece(0,s*w,roof-.09,0,.14,.2,7.9,'#c9d3d2');
+   for(const z of [-3.94,-1.94,1.94,3.94])piece(0,s*w,floor+1.35,z,.12,1.18,.09,'#243942');
+   piece(0,s*.57,roof-.044,0,.13,.055,7.94,'#fff6cf');
+   for(const z of [-3.88,3.88])piece(2,s*.43,(roof+floor)/2,z,.044,roof-floor,.044,'#efb33b')
+  }
+  for(const {side,z} of layout){
+   const u=side*dx;
+   piece(0,u,floor+.23,z,.36,.43,.38,'#263942');
+   piece(0,u,floor+.44,z-.1,.69,.13,.55,fabric);
+   piece(0,u,floor+.83,z+.23,.68,.94,.13,fabric,.09);
+   piece(0,u,floor+1.22,z+.26,.56,.2,.15,rail?'#4c9598':'#5585a0');
+   piece(0,u-side*.342,floor+.66,z-.06,.06,.065,.46,'#24343c')
+  }
+  function seated(i,coat){const p=layout[i];human(p.side*dx,floor,p.z,coat,1,0,-1)}
+  if(!rail){
+   human(-.64,floor,-4.95,'#24466a',1,0,-1);
+   piece(0,-.64,1.43,-4.74,.65,.99,.16,'#273746');
+   piece(0,-.64,1.04,-5,.65,.14,.5,'#273746')
+  }
+  seated(3,'#7c5640');seated(10,'#526848');
+  if(!call)return;
+  const elapsed=clockSec-call[1],index=run[4].indexOf(call);
+  const next=run[4][index+1];
+  // The previous group lines up at the centre door just before the next stop.
+  if(!rail&&call[4]&&index>0){
+   for(let k=0;k<3;k++){
+    const delay=ride?.to===call?3:.85,t=elapsed-delay-k*1.25;
+    if(t<0)human(1.13+max(-1,t)*1.05,floor,-.2+min(1,-t)*k*.62,busCoats[k],0,t*6,-1)
+   }
+  }
+  if(!call[3])return;
+  for(let k=0;k<3;k++){
+   // Continue the same queue at the threshold, including its coat and start time.
+   const d=2*j+(k===0?1:0),q=k===2?1:0;
+   const coat=rail?stationCrowd.coat(d,q,call[0]):busCoats[k];
+   const p=layout[boarders[k]],door=rail?(d%2?4.75:-4.75):-5;
+   let t=elapsed-(rail?9.7+d%3*.56+q*3.8+d*.42:6.5+k*2);
+   if(t<0)continue;
+   const walk=abs(p.z-door)/1.42;
+   const arrive=t-.8-walk,sit=clamp((arrive-.65)/.65,0,1);
+   if(sit===1){
+    const leave=!rail&&next?.[4]?clockSec-next[1]+5-k*.58:-1;
+    if(leave<0){seated(boarders[k],coat);continue}
+    const down=clamp(1-leave/.55,0,1),progress=clamp((leave-1.1)/(3.9-k*.58),0,1);
+    human(p.side*dx*clamp((1.1-leave)/.55,0,1),floor,p.z+(-.2+k*.62-p.z)*progress,coat,down,leave*6,leave<1.1?-1:-Math.sign(p.z));
+    continue
+   }
+   const x=(rail?.87:1.1)*clamp(1-t/.8,0,1)+p.side*dx*clamp(arrive/.65,0,1);
+   human(x,floor,door+(p.z-door)*clamp((t-.8)/walk,0,1),coat,sit,t*7,arrive>0?-1:Math.sign(p.z-door))
+  }
+ }
+ return {controls,view,draw,busCoats}
+})();
 
 // Expand minute-resolution calls into distinct arrival, dwell and travel intervals.
 function busTimes(calls){
@@ -1922,17 +2076,17 @@ const busService=(()=>{
     const p=min(1,q*1.4),k=clamp((q-.714)*3.5,0,1);
     let u=U+(g-U)*p+(e-g)*k,b=B+(h-B)*p+(f-h)*k;
     if(!ride&&hypot(x-u,z-b)<.48)continue;
-    person(u,b,Math.atan2(e-u,b-f),q*18,['#d6973a','#43708b','#944444'][i],height(u,b)+k*.43)
+    person(u,b,Math.atan2(e-u,b-f),q*18,cabin.busCoats[i],height(u,b)+k*.43)
    }
   }
   for(let {run,c} of active){
    if(!c[4])continue;
    if(ride?.to===c)exitingCall=c;
    let door=bay(run,c);
-   for(let i=0;i<2;i++){
+   for(let i=0;i<3;i++){
     const age=clockSec-c[1]-(exitingCall===c?3:.85)-i*1.25;if(age<0||age>10)continue;
     const [u,b]=door.at(1.13+min(2.85,age*1.4),.2-max(0,age-2)*1.15);
-    person(u,b,door.a+(age<2?PI/2:PI),age*6,i?'#45866b':'#594685',height(u,b)+.41*max(0,1-age))
+    person(u,b,door.a+(age<2?PI/2:PI),age*6,cabin.busCoats[i],height(u,b)+.41*max(0,1-age))
    }
   }
   return available
@@ -2000,11 +2154,6 @@ const busService=(()=>{
    cam.position.set(u+7*cos(a)+(offset-2)*sin(a),Y+2.4,b+7*sin(a)-(offset-2)*cos(a));
    cam.lookAt(u+1.6*cos(a)+offset*sin(a),Y+1.43,b+1.6*sin(a)-offset*cos(a));return
   }
-  if(r.inside){
-   const A=a+clamp(orbit,-.48,.48);
-   cam.position.set(u+.55*cos(a)+1.85*sin(a),Y+1.88,b+.55*sin(a)-1.85*cos(a));
-   cam.lookAt(cam.position.x+6*cos(A),Y+1.68,cam.position.z+6*sin(A));return
-  }
   cam.position.set(u+9*cos(a+orbit)-10*sin(a+orbit),Y+5,b+9*sin(a+orbit)+10*cos(a+orbit));cam.lookAt(u,Y+1.4,b)
  }
  return {inside,opening,enter,view,update}
@@ -2068,7 +2217,7 @@ $('backCar').onclick=returnToCar;
 function haltRide(arrived){
  if(!ride)return;
  const {origin,to,wasWalking,run,exit}=ride;ride=null;
- document.body.classList.remove('aboard');$('seatView').hidden=true;
+ $('places').hidden=true;document.body.classList.remove('aboard');$('seatView').hidden=true;
  [x,z,yaw]=origin;
  if(arrived&&to){
   const [U,B,name]=GTFS.stops[to[0]], [u,b]=exit||[U,B];
@@ -2089,7 +2238,7 @@ function board(run,call,to){
  const origin=[x,z,yaw],wasWalking=!!parked;
  if(!parked)parked=origin;
  clockSec=call[2];liveClock=false;
- ride={run,origin,wasWalking,to};onFoot();
+ ride={run,origin,wasWalking,to,call,start:clockSec-3,inside:true};onFoot();
  closeBoard();document.body.classList.add('aboard');
  $('journey').textContent=run[1]+' · '+(to?GTFS.stops[to[0]][2]:'Til kartgrensen')
 }
@@ -2136,7 +2285,7 @@ $('leave').onclick=()=>haltRide(false);
 $('station').onclick=()=>{closeBoard();resetCar();x=-52;z=1498;yaw=depot.A;mode=0};
 function transport(dt){
  transitArt.begin();
- if(ride)ride.seat=null;
+ if(ride){ride.seat=null;cabin.controls(ride)}
  if(!panelOpen&&!full){
   if(liveClock){
    const [date,t]=oslo();
@@ -2160,15 +2309,20 @@ function transport(dt){
   for(let j=0;j<(rail?4:1);j++){
    const pos=m+(rail?(1.5-j)*19.2:0),[u,b,a]=routePoint(run,pos);
    const L=rail?19:11.8;
-   if(!inWorld(u,b))continue;
+   if(!inWorld(u,b)&&ride?.run!==run)continue;
    nearBodies.push([rail?'Tog':'Buss',u,b,1.36,L/2,a]);
    const [e,f]=routePoint(run,pos+L/2),[q,r]=routePoint(run,pos-L/2);
    const base=rail?depot.rails:height;
    pose(u,base(u,b),b,a,Math.atan((base(e,f)-base(q,r))/L));
-   const seat=ride?.run===run&&ride.inside&&ride.door?.coach===j&&clockSec>=ride.start+2.55;
-   if(seat)ride.seat=[u,b,a,base(u,b)];
+   const mine=ride?.run===run&&(ride.door?.coach??(rail?1:0))===j;
+   const seat=mine&&ride.inside&&!ride.exit&&clockSec>=ride.start+2.55;
+   if(seat)ride.seat=parentActor.matrix.clone();
    if(rail)transitArt.coach(j,num,head,open,seat);
-   else transitArt.bus(num,head,busService.opening(busService.inside(run,clockSec)),ride?.run===run&&ride.bus&&ride.inside&&clockSec>=ride.start+2.55)
+   else transitArt.bus(num,head,busService.opening(busService.inside(run,clockSec)),seat);
+   if(mine||hypot(u-x,b-z)<28){
+    const call=rail?stop:calls.findLast(c=>c[1]<=clockSec);
+    cabin.draw(run,j,call)
+   }
   }
  }
  transitArt.end();
@@ -2176,24 +2330,21 @@ function transport(dt){
  if(ride&&clockSec>ride.run[4].at(-1)[2])haltRide(true)
 }
 function rideView(){
- $('seatView').hidden=(!ride.door&&!ride.bus)||clockSec<ride.start+2.55||!!ride.exit;
+ if(ride.seat){cabin.view(ride);return}
  if(ride.bus){busService.view();return}
- if(ride.seat){
-  const [u,b,a,Y]=ride.seat,A=a+clamp(orbit,-.41,.41);
-  cam.position.set(u-.61*cos(a),Y+2.16,b-.61*sin(a));
-  cam.lookAt(cam.position.x-6*cos(A),Y+1.76,cam.position.z-6*sin(A));
-  sun.position.set(u-65,Y+90,b+45);sun.target.position.set(u,Y,b);return
- }
  if(ride.door&&clockSec<ride.start+2.55){
   const [u,b]=ride.door.at(7.4,2.6);
   cam.position.set(u,depot.floor+2.56,b);cam.lookAt(ride.door.X,depot.floor+1.05,ride.door.Z);return
  }
- if(ride.run[0]&&depot.across(x,z)){
-  const a=yaw+orbit;
-  cam.position.set(x-6.25*cos(a)-7*sin(a),depot.floor+2.12,z-6.25*sin(a)+7*cos(a));
-  cam.lookAt(x,depot.floor+1.09,z);return
+ if(ride.run[0]){
+  const [,t]=depot.local(x,z),a=yaw+orbit;
+  // Leave the platform camera gradually, maintaining the same side of the train.
+  const p=clamp(max(-t-18,t-76)/100,0,1),k=p*p*(3-2*p);
+  const side=6.25+4.8*k,back=7+16*k,y=depot.rails(x,z);
+  cam.position.set(x+side*cos(a)-back*sin(a),y+2.98+5*k,z+side*sin(a)+back*cos(a));
+  cam.lookAt(x,y+1.95,z);return
  }
- const a=yaw+orbit,d=ride.run[0]?23:14;
+ const a=yaw+orbit,d=14;
  const U=x-sin(a)*d+cos(a)*d*.48,B=z+cos(a)*d+sin(a)*d*.48;
  cam.position.set(U,max(height(U,B)+4,height(x,z)+8),B);
  cam.lookAt(x,height(x,z)+1.8,z);sun.position.set(x-65,height(x,z)+90,z+45);sun.target.position.set(x,height(x,z),z)
@@ -2668,7 +2819,7 @@ const hike=(()=>{
  function jump(where){
   prepare();summit(false);running=false;clearTimeout(noteTimer);$('note').hidden=true;
   if(where==='rail1'||where==='rail2'){
-   pointTravel(...depot.point(where==='rail1'?-7.6:7.6,13),'Spor '+where.at(-1),[-52,1498,depot.A]);yaw=depot.A;return
+   pointTravel(...depot.point(where==='rail1'?7.6:-7.6,13),'Spor '+where.at(-1),[-52,1498,depot.A]);yaw=depot.A;return
   }
   if(where==='top'||where==='mine'){
    const [u,b]=trail.loc(where==='top'?trail.len:1937);
@@ -2826,7 +2977,8 @@ function camera(){
   }
   for(let i=.2;i<d;i+=.2){
    let [r,l]=depot.local(x-sin(a)*i,z+cos(a)*i);
-   if((y<15&&abs(u)<11.55&&abs(r)>11.3)||(y>17&&abs(t)<2&&abs(l)>1.76&&abs(r)<11.6)){
+   const stairWall=l< -2&&l> -22&&abs(r)>(l< -19.5?11.5:l< -10.92?12.94:16.52);
+   if((stairWall&&y<17.6)||(y<15&&abs(u)<11.55&&abs(r)>11.3&&t>2)||(y>17&&abs(t)<2&&abs(l)>1.76&&abs(r)<11.6)){
     X=x-sin(a)*max(0,i-.4);Z=z+cos(a)*max(0,i-.4);break
    }
   }
