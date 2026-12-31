@@ -6213,7 +6213,7 @@ const hike=(()=>{
   world=new T.Group();world.position.y=-170;scene.add(world);
   const shadow=new T.Vector4(),atlas=northSurface(),eastAtlas=goldSurface();
   function detail(shader){
-   Object.assign(shader.uniforms,{grain:{value:grain},shadeAt:{value:shadow},atlas:{value:shader.defines.EAST_TILE?eastAtlas:atlas},fine:{value:asphalt},centerXZ:{value:origin}});
+   Object.assign(shader.uniforms,{grain:{value:grain},shadeAt:{value:shadow},atlas:{value:this.defines?.EAST_TILE?eastAtlas:atlas},fine:{value:asphalt},centerXZ:{value:origin}});
    shader.vertexShader='varying vec2 groundXZ;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n groundXZ=position.xz;');
    shader.fragmentShader='uniform sampler2D grain,atlas,fine;uniform vec2 centerXZ;uniform vec4 shadeAt;varying vec2 groundXZ;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
     #include <color_fragment>
