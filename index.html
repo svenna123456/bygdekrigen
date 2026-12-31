@@ -257,7 +257,7 @@ body.aboard #trip{bottom:calc(23px + env(safe-area-inset-bottom))}
 <span id="when"></span> <button id="now">Nå</button><button id="station">Til stasjonen</button>
 <p>Velg en tur for å hoppe til avgang. Bilen står parkert. Du går av til fots og kan velge «Til bilen» for å komme tilbake. Togturen slutter ved kartgrensen. «Nå» tilbakestiller klokka.</p>
 <p>Rutetabell fra Entur / Ruter / Vy · hentet 29.12.2026 · NLOD. Beregnede posisjoner. Bare turer som kan prøves på kartet.</p><div id="runs"></div></div>
-<header><b>BYGDEKRIGEN</b><span id="version">0.1.40</span><small>EIDSVOLL VERK</small></header>
+<header><b>BYGDEKRIGEN</b><span id="version">0.1.41</span><small>EIDSVOLL VERK</small></header>
 <nav><button id="reset">R · Til start</button><button id="view">C · Kamera</button><button id="road">V · Til vei</button><button id="expand">M · Kart</button></nav>
 <aside><canvas id="radar" width="368" height="320"></canvas><section id="destinations">
 <div id="mapTools"><button id="scaleMap">Hele kartet</button><button id="pick">Velg punkt</button><button id="closeMap">Lukk</button></div>
@@ -2975,11 +2975,32 @@ const district=(()=>{
  const near=()=>parked&&!ride&&!room&&events.find(o=>(!supplies.byrud||o.u!==2848)&&hypot(x-o.u,z-o.b)<o.r);
  const region=()=>farm(x,z)?'BYRUD':town(x,z)?'SUNDET':'';
  const label=()=>farm(x,z)?x>2900?'Smaragdgruvene':'Byrud gård':lift(x,z)?'Eidsvollbrua':abs(local(x,z)[0])<6&&local(x,z)[1]<0?'Wergelands gate':'Sundet';
+ // Keep a single street layout on both the atlas and the driving surface.
+ function superseded(p){
+  const [u,b]=p[0];
+  if(u===4747.4&&b===-2709.9)return true;
+  if(u===5051&&b===-2967.5)return p.length===2;
+  return p.every(([x,z])=>x>=4750&&x<=5035&&z>=-3174&&z<=-2920)
+ }
+ function shore(c){
+  c.save();c.translate(4885,-3022);c.rotate(A);
+  c.fillStyle='#428698';c.beginPath();
+  c.moveTo(-84,132);c.quadraticCurveTo(-77,100,-65,99);
+  c.lineTo(28,99);c.quadraticCurveTo(40,103,42,128);
+  c.lineTo(-90,217);c.closePath();c.fill();c.restore()
+ }
+ const circle=[5015.6,-2994.7];
+ const ring=Array.from({length:49},(_,i)=>[circle[0]+12*cos(i*PI/24),circle[1]+12*sin(i*PI/24)]);
  function roads(lane){
+  lane(EAST.route.slice(186,190),8,false);
+  lane(ring,8,false);
+  lane(EAST.route.slice(197,201),8,false);
+  lane([ring[4],[5036,-2978],[5051,-2967.5]],6,false);
+  lane([ring[29],[4998,-3009],pt(86,60),pt(82,31),pt(73,0)],8,false);
   for(const [p,w] of [
-   [[[-74,0],[74,0],[91,35]],8],[[[91,35],[91,83],[95,95]],8],[[[0,81],[0,-172]],8],[[[-67,-69],[75,-69]],7],
-   [[[-63,-161],[-63,-4]],7],[[[-63,-152],[50,-152]],7],[[[-3,56],[45,56],[91,35]],8],
-   [[[-15,32],[15,32]],38],[[[-53,-118],[-53,-87]],15]
+   [[[-65,0],[73,0]],8],[[[0,61],[0,-152]],8],[[[-67,-69],[75,-69]],7],
+   [[[-63,-152],[-63,0]],7],[[[-63,-152],[0,-152]],7],[[[0,61],[55,61],[86,60]],7],
+   [[[-54,-118],[-54,-87]],13],[[[73,0],[73,-69]],7]
   ])lane(p.map(q=>pt(...q)),w,false);
   lane([[4614,-2733],[4625,-2712],[4618,-2690],[4584,-2661]],6,false);
   lane([[2800,-10100],[2850,-10100],[2870,-10092],[2876,-10065],[2876,-10027]],5,false)
@@ -2993,7 +3014,7 @@ const district=(()=>{
   }
   if(!town(u,b))return;
   c.save();c.translate(4885,-3022);c.rotate(A);c.setLineDash([]);
-  c.fillStyle='#76797b';c.fillRect(-17,6,34,48);
+  c.fillStyle='#76797b';c.fillRect(-16,5,32,50);
   c.fillStyle='#edeadc';
   for(let i=7;i<54;i+=3)for(let t of [-17,11])c.fillRect(t,i,6,.1);
   for(let d of [-152,-69,0]){
@@ -3021,6 +3042,7 @@ const district=(()=>{
    const [t,d]=local(u,b);
    if(t> -70&&t<30&&d>99&&d<194&&goldGap(u,b)>6)return true
   }
+  if(hypot(u-circle[0],b-circle[1])<(parked?0:8.75))return true;
   if(!farm(u,b))return false;
   if(tunnel(u,b))return abs(u-2945)>1.7||b< -10128||b> -10046;
   return u<2785||u>2887||b< -10163||b> -10000||(!supplies.byrud&&(u>2864||b> -10067))
@@ -3066,7 +3088,18 @@ const district=(()=>{
   board(4648,131,-2714,1.8,'Vorma','#15569b',2.1);
   board(4610,131,-2728,2,'Finstadvegen →','#ba7620');
   for(let i=0;i<65;i++)tree(4540+i*2.3,129,-2660+sin(i)*6,i);
-  place(cyl,5017,129.19,-2994,5,.38,5,0x718c44);
+  place(cyl,circle[0],129.1,circle[1],7.9,.2,7.9,0xb4aea2);
+  place(cyl,circle[0],129.2,circle[1],7.45,.3,7.45,0x718c44);
+  function direction(u,b,a,title,w=5){
+   board(u,131.5,b,a,title,'#22517a',w,1.06);
+   for(const k of [-1,1])cube(u+k*w*.35*cos(a),130.05,b+k*w*.35*sin(a),.1,2.1,.1,steel)
+  }
+  direction(5020,-2961,.3,'← Sundet    ↑ 181',6);
+  direction(5008,-3011,-1.48,'Sundet',4);
+  direction(...pt(95,66),A,'← P   Sentrum ↑',5);
+  direction(...pt(8,67),A-PI/2,'P   Butikker →',4);
+  for(let i=0;i<9;i++){const [u,b]=pt(28+i*6,72);tree(u,129,b,i)}
+  for(let i=0;i<6;i++)tree(5039+2*i,129,-2993-5*i,i);
   // Truss bridge further upstream.
   for(let j=0;j<28;j++){
    let a=-.65,u=4510+8*j*cos(a),b=-2940+8*j*sin(a);
@@ -3167,7 +3200,7 @@ const district=(()=>{
   part(8,1,1,.1,2,.1,steel);
   tag(-7,2,-66,0,'Eidsiva gate','#295979',3);
   part(-7,1,-66,.1,2,.1,steel);
-  part(-20,.05,146,100,.08,95,0x428698);
+
   part(-20,.08,96,100,.22,7,0xbca889);
   for(let i=0;i<10;i++){
    const t=-65+i*10;
@@ -3277,7 +3310,7 @@ const district=(()=>{
   };
   if(!dlg.open)dlg.showModal()
  }
- return {pt,region,label,travel,roads,paint,build,lift,blocked,quay,replaced,shop,tunnel,
+ return {pt,region,label,travel,roads,shore,superseded,paint,build,lift,blocked,quay,replaced,shop,tunnel,
   dialog:()=>dlg.open,
   prompt(){const o=near();if(o){$('action').hidden=false;$('action').textContent=o.name}},
   act(){const o=near();if(!o)return false;o.fn();return true}
@@ -6347,8 +6380,12 @@ function goldSurface(){
   nearby.push({p,w,stripes:main&&w>6?[p]:[],left:min(...X),right:max(...X),top:min(...Z),bottom:max(...Z)});
   stroke(p,w+2,main?'#b2aa98':'#868980')
  }
- for(const [p,w] of EAST.lanes)lane(p,w,false);
- for(let i=0;i<EAST.route.length-1;i+=18)lane(EAST.route.slice(i,i+19),i>=540?5.4:8,true);
+ district.shore(c);
+ for(const [p,w] of EAST.lanes)if(!district.superseded(p))lane(p,w,false);
+ for(const start of [0,200]){
+  const route=EAST.route.slice(start,start?undefined:187);
+  for(let i=0;i<route.length-1;i+=18)lane(route.slice(i,i+19),i+start<540?8:5.4,true)
+ }
  lane([[10444.9,-9825.5],[10437,-9815],[10428,-9816]],11,false);
  lane([[10437,-9815],[10432,-9827]],6,false);
  district.roads(lane);
