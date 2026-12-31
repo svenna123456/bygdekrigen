@@ -216,7 +216,26 @@ body.aboard #trip{bottom:calc(23px + env(safe-area-inset-bottom))}
 #pan button.nugget{color:#ffe56c;text-shadow:0 0 10px #ffbd12,2px 2px #8e570e}
 #offers #goldOffer{background:linear-gradient(110deg,#453620,#1d3135);border-left:4px solid #ffcd6a}
 #goldOffer button:first-of-type{background:#ffcd6a}
+#playSport{position:absolute;top:16%;left:50%;transform:translateX(-50%);background:#ffbf58;color:#132833;z-index:4}
+#arena{width:min(96vw,790px);max-width:98vw;max-height:98dvh;padding:12px;border:1px solid #476877;border-radius:18px;background:#102734;color:white;text-align:center;touch-action:pan-y}
+#arena::backdrop{background:#051522cf}
+#arena div{display:flex;align-items:center;justify-content:center;gap:6px}
+#arena h2{font-size:clamp(14px,3vw,20px);margin:0 auto 0 5px}
+#arena button{background:#264957;padding:10px 12px}
+#arena select{max-width:34vw;padding:8px;border-radius:8px;font-size:15px}
+#arena canvas{display:block;width:100%;height:auto;max-height:calc(94dvh - 151px);object-fit:contain;margin:9px auto;border-radius:10px}
+#arena p{font-size:clamp(12px,2.6vw,15px);margin:8px auto}
+#sportKeys button{flex:1;min-height:43px;font-size:16px;background:#ffbd52;color:#132933}
+#sportKeys button:active{background:white}
+#sportKeys button.dim{background:#416575;color:white}
+@media(max-height:410px){#arena{padding:5px}#arena canvas{margin:4px auto;max-height:calc(97dvh - 124px)}#arena p{margin:4px auto}}
 </style>
+<button id="playSport" hidden></button>
+<dialog id="arena" aria-labelledby="sportTitle">
+<div><h2 id="sportTitle"></h2><select aria-label="Velg idrett" id="discipline"><option>Håndball</option><option>Fotball</option><option>Bandy</option><option>Basketball</option></select><button id="sportExit">Lukk</button></div>
+<canvas width="1440" height="660" id="match"></canvas>
+<p id="sportInfo" aria-live="polite"></p><div id="sportKeys"><button id="stroke"></button><button id="shoot"></button></div>
+</dialog>
 <dialog id="goldStory" aria-labelledby="goldTitle"><button id="goldExit">Lukk</button><small>GULLVERKETS HEMMELIGHET</small><h2 id="goldTitle"></h2><p id="goldText"></p><div id="pan" hidden></div><p id="assay" aria-live="polite"></p><div id="goldActions"></div></dialog>
 <dialog id="rope" aria-label="Flaggkrøll på Verket"><b>Flaggkrøll på Verket</b><p id="gust"></p><div id="wind"><div id="needle"></div></div><button id="tie"></button> <button id="untie">Tilbake</button></dialog>
 <button id="found" hidden></button>
@@ -238,7 +257,8 @@ body.aboard #trip{bottom:calc(23px + env(safe-area-inset-bottom))}
 <span id="place"></span><div id="visits">
 <button data-jump="gold">Gullverket</button><button data-jump="fork">Mot Sundet</button><button id="mist">P · Mistberget</button><button data-jump="top">Branntårnet</button><button data-jump="mine">Lykkegruva</button>
 <button data-jump="home">Eidsvolls<wbr>bygningen</button><button data-jump="north">Trondheims<wbr>vegen</button><button data-jump="asleia">Åsleia</button>
-<button data-jump="raholt">Råholt</button><button data-jump="dal">Dal</button><button data-jump="dalskole">Dal skole</button><button data-jump="risa">Risa bru</button>
+<button data-jump="pool">Råholt Bad</button><button data-jump="hall">Råholthallen</button><button data-jump="ski">Dalbakken</button>
+<button data-jump="mosloyfa">Mosløyfa 6</button><button data-jump="raholt">Råholt</button><button data-jump="dal">Dal</button><button data-jump="dalskole">Dal skole</button><button data-jump="risa">Risa bru</button>
 <button data-jump="train">Eidsvoll verk stasjon</button><button id="circle">Circle K · pumpe</button><button id="driv">DRIV</button></div><div id="shopVisits"></div>
 <select id="stopJump" aria-label="Hurtigreise til holdeplass"><option value="">Spor og holdeplasser …</option><option value="rail1">Eidsvoll verk · Spor 1</option><option value="rail2">Eidsvoll verk · Spor 2</option></select></section></aside>
 <div id="speed"><strong id="km">0</strong> km/t<button id="terrain"></button></div>
@@ -1920,6 +1940,174 @@ function roadPaint(){
 
 const FOLK={"roads":[[[[2023.8,5713.8],[2025.6,5715.8],[2030.5,5720.8],[2034.1,5725.4],[2035.1,5727.9],[2036.1,5730.0],[2036.7,5733.4],[2036.7,5736.4],[2035.1,5740.7],[2034.0,5743.4],[2031.8,5745.6],[2028.3,5747.9],[2024.5,5749.8],[2017.1,5752.5],[2012.6,5756.6],[2011.3,5758.4],[2010.1,5761.1],[2009.1,5763.8],[2007.5,5771.7],[2006.7,5777.5],[2005.7,5792.1],[2005.7,5817.2],[2006.3,5824.9],[2006.7,5832.6],[2007.2,5835.7],[2009.4,5842.0],[2012.6,5848.8],[2015.4,5852.8],[2023.4,5862.3],[2038.2,5877.7],[2043.8,5882.9],[2046.8,5886.2],[2050.0,5891.3],[2051.1,5894.3],[2051.7,5900.6],[2051.6,5905.4],[2050.9,5910.5],[2049.6,5935.1]],6,"Folkeparken",false,"residential"],[[[1942.7,5767.3],[1951.4,5764.2],[1962.8,5759.0],[1983.5,5748.4],[2001.5,5736.2],[2016.2,5722.6],[2023.8,5713.8],[2033.8,5701.2],[2050.8,5671.6],[2094.2,5587.3],[2097.7,5580.0]],6,"Finstadvegen",false,"secondary"],[[[2043.2,5580.0],[2034.4,5591.3]],4.2,"",false,"service"],[[[2035.1,5727.9],[2037.1,5726.9],[2041.0,5725.0],[2044.0,5722.2],[2053.7,5705.9],[2060.9,5685.4],[2065.6,5678.5],[2069.2,5676.7],[2072.9,5676.3],[2075.5,5678.2],[2077.0,5683.1],[2076.9,5697.0]],4.2,"",false,"service"],[[[1930.0,5699.2],[1931.5,5696.7],[1935.8,5692.5],[1946.3,5683.7],[1952.3,5678.8],[1956.3,5675.8],[1960.5,5673.3],[1964.5,5672.0],[1970.3,5670.9],[1975.4,5670.6],[1980.8,5670.6]],4.2,"",false,"service"]],"houses":[[2028.9,5779.0,33.2,24.8,1.5775,"retail",false,[[2017.2,5765.1],[2016.4,5795.0],[2041.0,5795.7],[2041.3,5784.8],[2037.0,5784.7],[2037.5,5765.6],[2025.4,5765.3],[2025.5,5762.5],[2016.7,5762.3],[2016.6,5765.1],[2017.2,5765.1]]],[1942.8,5649.4,12.4,5.6,2.7324,"warehouse",false,[[1936.0,5649.2],[1938.2,5654.4],[1949.5,5649.5],[1947.3,5644.3],[1936.0,5649.2]]],[1983.5,5799.2,51.1,28.7,1.4728,"office",false,[[1974.8,5801.8],[1973.7,5801.8],[1973.5,5806.9],[1971.5,5806.8],[1971.3,5809.6],[1973.4,5809.6],[1973.2,5814.5],[1971.1,5814.4],[1971.0,5818.4],[1973.0,5818.5],[1972.8,5824.2],[1985.3,5824.7],[1986.4,5798.7],[1984.7,5791.5],[1996.9,5788.6],[1994.1,5776.2],[1988.3,5777.5],[1987.8,5775.6],[1984.1,5776.5],[1984.6,5778.4],[1981.8,5779.1],[1980.5,5773.8],[1968.2,5776.6],[1969.5,5782.2],[1967.5,5782.8],[1968.4,5786.5],[1970.3,5786.0],[1971.5,5790.6],[1969.5,5791.1],[1970.0,5793.5],[1972.0,5793.0],[1973.4,5798.7],[1974.5,5798.5],[1974.9,5800.0],[1974.8,5801.8]]],[2061.3,5865.7,21.0,8.9,-0.1143,"yes",false,[[2050.4,5862.6],[2051.4,5871.3],[2072.3,5868.9],[2071.3,5860.1],[2050.4,5862.6]]],[1989.2,5868.0,30.3,46.7,0.0138,"kindergarten",false,[[1981.9,5868.4],[1981.5,5891.2],[2003.3,5891.5],[2003.3,5887.7],[2004.0,5887.7],[2004.5,5855.2],[2000.7,5855.1],[2000.8,5844.8],[1974.4,5844.5],[1974.2,5854.8],[1978.6,5854.8],[1978.4,5868.4],[1981.9,5868.4]]],[2070.9,5735.2,26.6,18.3,-1.7931,"retail",false,[[2063.0,5736.1],[2065.8,5748.6],[2071.0,5747.4],[2071.2,5748.7],[2074.0,5748.1],[2073.7,5746.8],[2079.5,5745.5],[2078.0,5738.5],[2080.9,5737.9],[2076.9,5720.2],[2070.6,5721.6],[2070.7,5722.1],[2061.9,5724.0],[2063.5,5731.3],[2063.3,5731.3],[2062.6,5728.2],[2061.3,5728.5],[2062.0,5731.6],[2060.8,5731.9],[2061.8,5736.3],[2063.0,5736.1]]],[2069.1,5694.3,20.1,13.5,1.6313,"commercial",false,[[2063.4,5690.6],[2062.5,5690.6],[2061.7,5703.8],[2075.2,5704.7],[2076.0,5691.4],[2075.4,5691.4],[2075.9,5684.6],[2063.9,5683.9],[2063.4,5690.6]]],[2014.0,5904.7,8.2,7.3,0.135,"garage",false,[[2017.6,5908.9],[2018.6,5901.7],[2010.5,5900.6],[2009.5,5907.8],[2017.6,5908.9]]],[2013.5,5920.4,21.9,8.9,1.7133,"warehouse",false,[[2015.8,5925.5],[2018.0,5910.0],[2010.6,5909.0],[2007.5,5930.6],[2016.3,5931.8],[2017.2,5925.7],[2015.8,5925.5]]],[1966.1,5737.1,20.7,9.0,-0.5005,"yes",false,[[1977.3,5736.1],[1973.7,5729.4],[1971.2,5730.8],[1970.5,5729.6],[1957.0,5737.1],[1957.7,5738.3],[1955.6,5739.5],[1959.2,5746.0],[1977.3,5736.1]]],[1985.8,5726.1,8.9,20.7,1.0484,"yes",false,[[1997.0,5724.8],[1993.3,5718.4],[1990.8,5719.8],[1990.1,5718.5],[1976.9,5726.1],[1977.5,5727.2],[1975.3,5728.5],[1979.1,5735.1],[1997.0,5724.8]]],[2064.3,5573.3,17.7,11.4,2.1957,"house",false,[[2063.5,5567.9],[2061.9,5566.8],[2057.5,5572.9],[2059.0,5574.0],[2057.6,5576.0],[2057.8,5576.2],[2056.3,5578.4],[2062.5,5582.8],[2064.0,5580.7],[2064.4,5580.9],[2067.0,5577.3],[2067.9,5578.0],[2071.1,5573.6],[2070.2,5572.9],[2073.2,5568.8],[2066.3,5563.9],[2063.5,5567.9]]],[2058.5,5600.2,11.3,11.5,1.5964,"semidetached_house",false,[[2053.8,5597.8],[2052.8,5597.8],[2052.6,5605.6],[2063.2,5606.0],[2063.2,5605.6],[2064.0,5605.6],[2064.2,5601.2],[2063.4,5601.2],[2063.4,5598.2],[2062.7,5598.2],[2062.8,5594.7],[2053.9,5594.5],[2053.8,5597.8]]],[2045.4,5594.3,5.0,4.9,-2.8357,"yes",false,[[2047.4,5596.3],[2048.2,5593.7],[2047.3,5593.4],[2047.6,5592.4],[2043.8,5591.2],[2042.3,5595.9],[2046.0,5597.0],[2046.4,5596.0],[2047.4,5596.3]]],[2020.2,5594.7,13.1,15.3,-0.4589,"house",false,[[2021.4,5592.7],[2020.0,5589.9],[2018.9,5590.4],[2017.5,5587.5],[2012.5,5590.0],[2016.9,5599.0],[2015.4,5599.7],[2017.5,5603.9],[2018.9,5603.2],[2019.1,5603.8],[2027.6,5599.6],[2027.4,5599.3],[2029.2,5598.4],[2026.5,5592.7],[2024.7,5593.6],[2023.7,5591.6],[2021.4,5592.7]]],[1975.2,5607.6,5.4,8.4,-2.0344,"garage",false,[[1970.3,5607.0],[1972.8,5611.8],[1980.2,5608.1],[1977.8,5603.3],[1970.3,5607.0]]],[2044.4,5624.9,9.9,5.1,0.2296,"garage",false,[[2042.1,5621.9],[2040.1,5621.4],[2039.0,5626.0],[2041.0,5626.5],[2040.9,5626.7],[2048.6,5628.5],[2049.8,5623.5],[2042.1,5621.7],[2042.1,5621.9]]],[2044.5,5640.5,11.4,7.6,-2.6858,"semidetached_house",false,[[2041.1,5634.6],[2038.0,5640.8],[2041.3,5642.4],[2041.0,5643.0],[2044.5,5644.7],[2044.7,5644.2],[2048.2,5645.9],[2051.3,5639.6],[2041.1,5634.6]]],[2038.6,5646.2,8.1,5.4,0.212,"garage",false,[[2043.1,5644.4],[2035.2,5642.7],[2034.1,5648.0],[2042.0,5649.7],[2043.1,5644.4]]],[2036.4,5663.4,19.5,9.2,-1.1925,"house",false,[[2037.5,5671.4],[2038.0,5671.6],[2044.2,5656.0],[2035.7,5652.6],[2030.3,5666.4],[2030.5,5666.5],[2028.7,5670.8],[2036.5,5673.9],[2037.5,5671.4]]],[2018.8,5695.6,21.9,10.4,2.163,"house",false,[[2020.4,5683.8],[2013.0,5694.8],[2013.4,5695.1],[2011.0,5698.7],[2012.1,5699.5],[2011.2,5700.9],[2010.6,5700.5],[2009.3,5702.4],[2012.3,5704.4],[2013.4,5702.7],[2014.1,5703.2],[2015.2,5701.6],[2016.3,5702.4],[2018.7,5698.8],[2019.2,5699.1],[2022.6,5694.1],[2024.9,5695.7],[2029.2,5689.4],[2026.9,5687.8],[2026.7,5688.1],[2020.4,5683.8]]],[1960.2,5917.3,20.6,7.1,1.5417,"warehouse",false,[[1956.9,5927.7],[1964.0,5927.5],[1963.3,5906.9],[1956.3,5907.1],[1956.9,5927.7]]],[1959.6,5902.4,5.2,5.2,1.4601,"yes",false,[[1961.9,5901.2],[1962.2,5902.0],[1962.2,5902.9],[1961.9,5903.7],[1961.4,5904.4],[1960.6,5904.8],[1959.8,5905.0],[1959.0,5905.0],[1958.2,5904.6],[1957.5,5904.0],[1957.1,5903.3],[1957.0,5902.4],[1957.1,5901.5],[1957.6,5900.8],[1958.2,5900.2],[1959.0,5899.9],[1959.9,5899.8],[1960.7,5900.1],[1961.4,5900.5],[1961.9,5901.2]]],[1958.5,5885.1,8.0,4.9,-1.6466,"yes",false,[[1956.3,5889.2],[1955.7,5881.3],[1960.6,5880.9],[1961.2,5888.8],[1956.3,5889.2]]],[2135.7,5673.9,13.6,9.4,0.2249,"house",false,[[2140.6,5676.8],[2141.9,5677.2],[2143.4,5670.9],[2130.2,5667.9],[2128.1,5677.0],[2139.9,5679.7],[2140.6,5676.8]]],[2131.4,5697.6,12.7,10.5,3.1337,"house",false,[[2137.7,5692.3],[2125.0,5692.4],[2125.1,5701.9],[2132.3,5701.9],[2132.3,5702.8],[2134.5,5702.8],[2134.4,5701.9],[2137.8,5701.8],[2137.7,5692.3]]],[2066.8,5984.5,8.3,7.2,-1.0427,"garage",false,[[2065.8,5979.1],[2061.6,5986.2],[2067.8,5989.9],[2072.0,5982.7],[2065.8,5979.1]]],[2118.5,5956.0,8.2,7.2,2.0672,"garage",false,[[2113.4,5957.9],[2119.6,5961.3],[2123.6,5954.1],[2117.3,5950.7],[2113.4,5957.9]]],[2128.9,5923.8,7.2,8.3,0.2821,"garage",false,[[2133.5,5920.9],[2126.6,5918.8],[2124.3,5926.8],[2131.2,5928.8],[2133.5,5920.9]]],[2108.9,5886.5,8.0,6.6,1.6208,"garage",false,[[2112.4,5882.7],[2105.8,5882.4],[2105.4,5890.4],[2112.0,5890.7],[2112.4,5882.7]]],[2132.4,5891.0,7.2,8.3,-3.1,"garage",false,[[2128.7,5895.0],[2135.8,5895.3],[2136.2,5887.0],[2129.0,5886.7],[2128.7,5895.0]]],[2106.3,5854.1,8.4,7.2,1.4628,"garage",false,[[2109.4,5849.6],[2102.2,5850.3],[2103.1,5858.6],[2110.3,5857.9],[2109.4,5849.6]]],[2097.9,5858.9,12.8,9.2,1.4688,"house",false,[[2092.7,5853.0],[2094.0,5865.7],[2103.1,5864.7],[2101.8,5852.0],[2092.7,5853.0]]],[2099.3,5890.5,12.7,9.0,1.6184,"house",false,[[2095.1,5883.9],[2094.5,5896.5],[2103.5,5897.0],[2104.1,5884.4],[2095.1,5883.9]]],[2127.7,5965.9,12.6,9.5,-1.0676,"house",false,[[2124.1,5963.7],[2121.0,5969.4],[2128.9,5973.7],[2134.9,5962.8],[2127.1,5958.4],[2126.2,5960.0],[2125.7,5959.8],[2123.7,5963.5],[2124.1,5963.7]]],[2043.4,5982.2,9.6,12.6,0.5273,"house",false,[[2039.4,5980.4],[2039.0,5980.2],[2037.1,5983.5],[2037.4,5983.7],[2036.4,5985.5],[2044.3,5990.1],[2050.7,5979.2],[2042.7,5974.7],[2039.4,5980.4]]],[2109.7,5970.4,9.5,12.6,-1.0626,"house",false,[[2103.8,5972.1],[2103.6,5972.5],[2107.2,5974.5],[2107.4,5974.1],[2113.1,5977.3],[2117.5,5969.4],[2106.5,5963.2],[2102.1,5971.2],[2103.8,5972.1]]],[2123.8,5940.3,12.6,9.5,-2.86,"house",false,[[2118.3,5943.2],[2118.2,5943.6],[2122.2,5944.8],[2122.3,5944.3],[2128.6,5946.2],[2131.2,5937.5],[2119.1,5934.0],[2116.6,5942.7],[2118.3,5943.2]]],[2130.8,5907.8,12.6,9.2,-3.0936,"house",false,[[2130.2,5912.2],[2136.9,5912.5],[2137.3,5903.5],[2124.8,5902.9],[2124.3,5911.9],[2126.2,5912.0],[2126.2,5912.2],[2130.2,5912.4],[2130.2,5912.2]]],[2096.4,5902.7,12.5,9.1,0.048,"house",false,[[2102.8,5898.5],[2090.4,5897.9],[2089.9,5907.0],[2102.4,5907.6],[2102.8,5898.5]]],[2095.3,5871.6,12.7,9.2,-0.1028,"house",false,[[2101.1,5866.4],[2088.6,5867.7],[2089.5,5876.8],[2102.1,5875.5],[2101.1,5866.4]]],[2109.1,5870.3,9.2,12.6,1.4733,"house",false,[[2114.9,5865.1],[2102.4,5866.3],[2103.3,5875.5],[2115.7,5874.2],[2114.9,5865.1]]],[2130.5,5875.1,9.9,12.6,1.3949,"house",false,[[2130.9,5879.3],[2137.4,5878.1],[2135.8,5869.1],[2123.4,5871.3],[2125.0,5880.3],[2126.8,5880.0],[2126.9,5880.7],[2131.0,5879.9],[2130.9,5879.3]]],[2108.8,5903.7,9.6,10.2,1.6041,"house",false,[[2111.8,5908.0],[2113.8,5908.1],[2114.1,5899.1],[2103.9,5898.7],[2103.6,5907.7],[2107.9,5907.8],[2107.9,5908.4],[2111.8,5908.6],[2111.8,5908.0]]],[2135.8,5943.7,9.5,10.1,1.8506,"house",false,[[2134.0,5947.7],[2133.9,5948.1],[2137.8,5949.2],[2137.9,5948.9],[2139.5,5949.3],[2142.0,5940.6],[2132.3,5937.8],[2129.8,5946.5],[2134.0,5947.7]]],[2120.6,5976.5,9.5,10.2,-1.0723,"house",false,[[2117.8,5979.8],[2117.6,5980.3],[2121.4,5982.3],[2121.6,5981.9],[2123.1,5982.7],[2127.4,5974.8],[2118.4,5970.0],[2114.1,5977.8],[2117.8,5979.8]]],[2134.0,5839.6,11.3,12.8,1.2402,"semidetached_house",false,[[2131.0,5846.1],[2131.1,5846.6],[2134.9,5845.3],[2134.7,5844.9],[2136.7,5844.3],[2136.8,5844.6],[2140.7,5843.3],[2140.6,5842.9],[2141.7,5842.5],[2138.2,5832.2],[2126.1,5836.4],[2129.6,5846.6],[2131.0,5846.1]]],[2096.4,5921.0,11.5,12.9,0.0898,"semidetached_house",false,[[2101.6,5927.9],[2102.7,5915.1],[2091.7,5914.1],[2091.6,5915.3],[2091.3,5915.2],[2090.9,5919.5],[2091.2,5919.5],[2091.0,5921.5],[2090.6,5921.5],[2090.3,5925.7],[2090.6,5925.7],[2090.5,5926.9],[2101.6,5927.9]]],[2088.6,5965.4,12.7,11.3,-1.2241,"semidetached_house",false,[[2091.8,5973.3],[2096.1,5961.4],[2085.9,5957.7],[2085.4,5958.9],[2085.1,5958.8],[2083.8,5962.6],[2084.0,5962.7],[2083.3,5964.8],[2082.9,5964.7],[2081.5,5968.5],[2081.8,5968.6],[2081.4,5969.6],[2091.8,5973.3]]],[2082.6,5976.3,7.3,5.6,0.538,"garage",false,[[2080.9,5972.0],[2078.0,5976.8],[2084.2,5980.5],[2087.1,5975.7],[2080.9,5972.0]]],[2106.6,5918.3,5.7,7.2,1.6583,"garage",false,[[2103.2,5915.1],[2102.7,5920.8],[2109.9,5921.4],[2110.4,5915.8],[2103.2,5915.1]]],[2128.7,5855.0,13.7,8.0,1.3505,"garages",false,[[2133.4,5861.0],[2132.3,5855.9],[2133.0,5855.7],[2132.5,5853.5],[2131.8,5853.6],[2130.5,5847.6],[2123.3,5849.2],[2126.3,5862.6],[2133.4,5861.0]]],[2062.1,5954.7,26.0,12.6,0.0189,"house",false,[[2062.3,5950.9],[2062.3,5948.4],[2058.4,5948.3],[2058.4,5949.8],[2049.2,5949.6],[2049.1,5958.4],[2057.0,5958.5],[2056.9,5960.9],[2062.2,5961.0],[2062.2,5959.9],[2075.0,5960.1],[2075.2,5951.2],[2062.3,5950.9]]],[2058.9,5939.6,7.1,6.8,0.2141,"garage",false,[[2063.0,5937.1],[2056.2,5935.6],[2054.7,5942.2],[2061.6,5943.7],[2063.0,5937.1]]],[2071.0,5918.5,17.3,8.8,1.7583,"house",false,[[2072.2,5913.3],[2072.0,5913.2],[2067.7,5912.4],[2065.1,5926.1],[2073.7,5927.8],[2076.3,5914.1],[2075.7,5914.0],[2076.3,5910.7],[2072.8,5910.0],[2072.2,5913.3]]],[2056.8,5910.9,8.0,3.0,1.7339,"yes",false,[[2057.7,5915.1],[2054.7,5914.6],[2056.0,5906.7],[2059.0,5907.2],[2057.7,5915.1]]],[2072.9,5889.1,11.4,14.6,-1.3734,"house",false,[[2064.7,5893.3],[2074.2,5895.2],[2074.7,5892.5],[2079.5,5893.5],[2081.2,5885.0],[2066.9,5882.1],[2064.7,5893.3]]],[2079.1,5879.2,8.0,4.7,-2.927,"garage",false,[[2082.4,5882.3],[2083.5,5877.7],[2075.7,5876.0],[2074.7,5880.6],[2082.4,5882.3]]],[2056.6,5611.3,14.5,11.1,-3.1039,"semidetached_house",false,[[2052.6,5605.6],[2052.4,5612.6],[2049.4,5612.6],[2049.2,5616.6],[2062.0,5616.9],[2062.1,5613.7],[2063.0,5613.7],[2063.1,5610.8],[2063.9,5610.8],[2064.0,5606.3],[2063.2,5606.2],[2063.2,5606.0],[2052.6,5605.6]]],[2047.7,5634.1,11.4,6.7,0.4558,"semidetached_house",false,[[2041.1,5634.6],[2051.3,5639.6],[2054.3,5633.6],[2044.1,5628.6],[2041.1,5634.6]]]],"areas":[]};
 
+// The same closed ring defines the visible fence, movement boundary and map exclusion.
+const works=[[1680,5920],[1706,5893],[1777,5917],[1791,5944],[1787,5969],[1778,5983],[1745,6013],[1735,6023],[1726,6036],[1722,6047],[1718,6073],[1709,6076],[1689,6054],[1643,6003],[1644,5981],[1671,5954],[1666,5928]];
+function worksBlocked(u,b,r){
+ return u>1640&&u<1795&&b>5890&&b<6080&&insideOutline(u,b,works,r)
+}
+function worksFence(){
+ const wire=surface(128,(c,n)=>{
+  c.clearRect(0,0,n,n);c.strokeStyle='#485459';c.lineWidth=3;
+  for(let i=-n;i<=n;i+=32)for(let d of [-1,1]){
+   c.beginPath();c.moveTo(i,0);c.lineTo(i+d*n,n);c.stroke()
+  }
+ });
+ wire.wrapS=wire.wrapT=T.RepeatWrapping;
+ const mat=new T.MeshBasicMaterial({map:wire,side:T.DoubleSide,alphaTest:.38});
+ const pos=[],uv=[];
+ works.forEach(([u,b],i)=>{
+  const [U,B]=works[(i+1)%works.length],len=hypot(U-u,B-b),a=Math.atan2(B-b,U-u),n=Math.ceil(len/3),L=len/n;
+  for(let j=0;j<n;j++){
+   const x=u+j*L*cos(a),z=b+j*L*sin(a),X=x+L*cos(a),Z=z+L*sin(a),y=elev(x,z),Y=elev(X,Z);
+   add(x,y+.98,z,.085,2.55,.085,'#555e63');
+   for(let h of [.16,2.09])add((x+X)/2,(y+Y)/2+h,(z+Z)/2,hypot(L,Y-y)+.04,.055,.055,'#808989',a,cube,Math.atan2(Y-y,L));
+   for(const k of [0,1,2,2,1,3]){
+    pos.push(k&1?X:x,(k&1?Y:y)+(k>1?2.1:-.18),k&1?Z:z);uv.push(k&1?L:0,k>1?2.3:0)
+   }
+   if(i>=2&&i<=10){
+    add(x+sin(a)*.48,y+.23,z-cos(a)*.48,.105,1,.1,'#697783');
+    add((x+X)/2+sin(a)*.48,(y+Y)/2+.55,(z+Z)/2-cos(a)*.48,hypot(L,Y-y)+.12,.23,.12,'#acb8ba',a,cube,Math.atan2(Y-y,L))
+   }
+   if(i===10)for(let h of [.54,1.18])add((x+X)/2,(y+Y)/2+h,(z+Z)/2,hypot(L,Y-y),.19,.14,j%2?'white':'#d2472e',a,cube,Math.atan2(Y-y,L));
+   if([5,8,9,10].includes(i)&&j===1)sign('Adgang forbudt',x,y+1.55,z,1.7,.55,'#a52721',PI-a).translateZ(.12)
+  }
+ });
+ const geo=new T.BufferGeometry;
+ geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));scene.add(new T.Mesh(geo,mat));
+ campusCars(draw=>{for(let x of [1699,1703,1707,1711,1715])draw(x,6051,PI/2,0,1)});
+ const Y=elev(1693,6038);
+ add(1693,Y+2,6038,2.6,3.1,10,'#eeeee9');add(1693,Y+1.45,6044.5,2.55,2.6,2.8,'#235486');
+ add(1693,Y+2,6045.93,2.38,.92,.07,'#28394a');
+ for(let t of [6034,6035,6044])for(let side of [-1,1])add(1693+side*1.16,Y+.51,t,.55,1.14,1.14,'#24282b',0,ball)
+}
+function worksHall(p){
+ const y=elev(...p[0]),a=-.727;
+ commercial(p,11,'#51565e',()=>y,'plain');
+ function B(t,h,d,w,H,D,m){
+  add(1705.89+t*cos(a)-d*sin(a),y+h,6041.78+t*sin(a)+d*cos(a),w,H,D,m,a)
+ }
+ const silver='#afb5b6',glass='#345873';
+ for(let t=0;t<87;t+=3.2){
+  if(t>22&&t<35)continue;
+  B(t,4,.08,.058,13,.1,silver);
+  if(t>5&&t<73)for(let h of [2,8]){
+   B(t+1.6,h,.1,2.9,1.48,.14,silver);B(t+1.6,h,.18,2.72,1.31,.1,glass)
+  }
+ }
+ for(let h of [3.3,6.6,9.9])B(43,h,.08,86,.07,.12,silver);
+ B(28.5,5,5.4,12,14,.3,glass);
+ for(let t=22.5;t<=34.5;t+=1.5)B(t,5,5.6,.11,14,.13,silver);
+ for(let h of [3,6,9,12])B(28.5,h,5.61,12,.1,.14,silver);
+ for(let t of [22.5,34.5])B(t,5,2.7,.15,14,5.45,glass);
+ B(28.5,12,2.7,12.25,.21,5.7,silver);
+ sign('FURUSETH',1705.89+12*cos(a),y+5,6041.78+12*sin(a),8,1.6,'#185999',-a).translateZ(.28)
+}
+function stationShops(x,z,a,y,part){
+ const pizza=x===1727.31,wall=pizza?'#efeae0':'#909ca2',roofing='#34383f',trim='#faf8ed';
+ function label(msg,t,h,d,w,H,bg){
+  sign(msg,x+t*cos(a)-d*sin(a),y+h,z+t*sin(a)+d*cos(a),w,H,bg,PI-a)
+ }
+ const wing=(t,w,d,h)=>{
+  part(t,h/2-3,0,w,h+6,d,wall,siding);
+  part(t,h,0,1,1,1,roofing,roof(w+.6,d+.6,3,pizza?0:3));
+  part(t,h,-d/2-.18,w+.5,.16,.21,trim);
+  for(let i=-w/2+1.6;i<w/2;i+=3.4)for(let H of [1.6,4.58]){
+   if(H>h)continue;
+   part(t+i,H,-d/2,1.64,1.72,.19,trim);part(t+i,H,-d/2-.13,1.44,1.49,.1,'#344555');
+   part(t+i,H,-d/2-.2,.07,1.5,.06,trim)
+  }
+ };
+ if(pizza){
+  part(3,-1.82,-6.23,21,3.62,1.75,'#93918d');
+  part(9,-1.83,-4.75,10,3.62,1.6,'#93918d');
+  for(let t of [3.1,4.18,5.3])part(t,1.18,-6.15,.088,2.4,.08,trim);
+  wing(-5,18,11.4,6.1);wing(9,10,8.4,3.6);
+  label('Cut&Go',-12.4,2.86,-5.88,2,.55,'#21212c');
+  label("Dal’s Beste Pizza",9,4.7,-4.54,6.9,1.14,'#a12530');
+  label('PIZZA',9,2.91,-4.34,3.84,.64,'#cf9529');
+  for(let i=0;i<5;i++)part(1+i*.46,1.24,-5.88,.37,.48,.29,i<2?'#32434b':trim);
+  for(let i=-1;i<=1;i++){
+   part(-5+i*.75,.47,-6.13,.63,1,.68,'#2d3b3a');
+   part(-5+i*.75,1,-6.13,.69,.11,.74,i?'#305446':'#568f90');
+   part(4+i*1.16,1.21,-6,1.06,2.41,.18,'#354657')
+  }
+  part(4,2.67,-5.4,4,.25,2.5,roofing);
+  for(let h of [1.6,4.5,7.1])for(let d of [-2,2])part(-14.06,h,d,.14,1.16,1.36,'#415260');
+  part(-14.9,3.1,0,2,.22,4,trim);part(-15.85,3.61,0,.16,1,4,'#906850');
+  for(let d of [-1.9,1.9])part(-15.8,1.5,d,.16,3.2,.16,trim)
+ }else{
+  wing(0,26,13,6.4);
+  for(let t=-10;t<11;t+=4)part(t,7.5,-5.62,1.56,1.37,.9,'#486379');
+  for(let h of [.68,1.07])part(0,h,-7.8,21,.21,.11,trim);
+  for(let t of [-10,-6,5,10])part(t,.65,-7.8,.13,1.4,.13,trim)
+ }
+}
+function dalJump(){
+ // The mapped long and short inruns share the hillside above the pitch.
+ function ramp(x,z,a,length,high,low,w){
+  const slope=(low-high)/length,tilt=Math.atan(slope),L=hypot(length,high-low);
+  const pt=(t,d)=>[x+t*cos(a)-d*sin(a),z+t*sin(a)+d*cos(a)];
+  function B(t,d,h,W,H,D,color,r=0){
+   const [u,b]=pt(t,d);add(u,h,b,W,H,D,color,a,cube,r)
+  }
+  const mid=(high+low)/2;
+  B(length/2,0,mid-.28,L,.53,w,'#cfcbc0',tilt);
+  B(-2,0,high-.4,4.3,.9,w,'#655444');
+  B(length+2,0,low-.34,4.3,.6,w,'#bcb4a7');
+  for(let q of [-1,1]){
+   const d=q*w/2;
+   B(length/2,d,mid,L,1.18,.18,'#877261',tilt);
+   B(length/2,d,mid+.81,L,.13,.17,'#d3cac3',tilt);
+   B(-2,d,high+.42,4.1,1.03,.16,'#8a7663');
+   B(-3,d,high+1.34,.15,4.3,.15,'#504a43');
+   for(let t=0;t<=length;t+=2){
+    const h=high+t*slope;
+    B(t,d,h+.48,.09,1.09,.09,'#665d51');
+    if(t%8)continue;
+    const [u,b]=pt(t,d*.88),base=elev(u,b);
+    if(h>base){
+     B(t,d*.88,(base+h)/2-.46,.28,h-base+.88,.28,'#534a42');
+     fixed(u,b,.2)
+    }
+   }
+  }
+  for(const d of [-w*.42,w*.42]){
+   const [u,b]=pt(length+3.6,d),base=elev(u,b);
+   if(low>base){
+    B(length+3.6,d,(low+base)/2-.3,.24,low-base+.5,.24,'#574c41');
+    fixed(u,b,.16)
+   }
+  }
+  B(length/2,w/2+.83,mid-.2,4.3,.34,1.65,'#796b59')
+ }
+ ramp(1844,6145,-.734,44,26,6.6,4.2);
+ ramp(1861,6138,-.67,22,18,6.5,2.65);
+ // Training pitch on the Hellerstadvegen side.
+ add(1900,3.415,6131,29,.05,17,'#489753');
+ for(let X of [1887,1900,1913])add(X,3.45,6131,.1,.02,15,'#ecefe5');
+ for(let d of [-1,1])add(1900,3.45,6131+7.5*d,26,.02,.11,'#ecefe5');
+ for(let X of [1880,1915])for(let Z of [6123,6155]){
+  const Y=elev(X,Z);
+  add(X,Y+7,Z,.15,14,.15,'#8a9292');fixed(X,Z,.11);
+  for(let s of [-1,1])add(X+s*.56,Y+14,Z,1,.45,.46,'#d5d9df')
+ }
+ for(let X of [1887,1913]){
+  const Y=elev(X,6131);
+  for(let d of [-2,2]){
+   add(X,Y+1,6131+d,.14,2.3,.14,'#f5f4ea');fixed(X,6131+d,.1)
+  }
+  add(X,Y+2.15,6131,.14,.14,4.15,'#f5f4ea')
+ }
+ for(let i=0;i<45;i++){
+  const X=1825+i*2,Z=6101+5*cos(14*i),H=10+5*sin(i*8);
+  if(abs(Z-6110)<4)continue;
+  add(X,elev(X,Z)+H/2,Z,.33,H,.33,'#574936');
+  for(let j=0;j<3;j++)add(X,elev(X,Z)+H*(.56+j*.17),Z,6-j,H*.67,6-j,['#25433c','#325347','#416345'][j],0,cone)
+ }
+ for(let X of [1880,1883]){add(X,elev(X,6115)+1,6115,.14,2.4,.14,'#4c443d');fixed(X,6115,.12)}
+ sign('Dalbakken',1881.5,elev(1881.5,6115)+2,6115,3.4,.86,'#903428',-.32)
+}
+
 // Local axes follow Trondheimsvegen south-east from Movegen. Positive depth faces the homes.
 function moPoint(t,d){
  const a=.706;
@@ -1939,9 +2127,11 @@ function moPaving(c,detail=false){
  c.strokeStyle='#c7c4b8';c.lineWidth=2.1;c.stroke();
  c.strokeStyle='#929290';c.lineWidth=1.78;c.stroke();
  c.fillStyle='#99968f';
- for(const [t,o,w,l] of [[97,14,17,25],[100,39,9,10],[48,20,16,29],[117,55,28,9],[125,50,12,18],[90,48,20,12],[60,48,20,12],[109,49,9,14]])c.fillRect(t,o,w,l);
+ for(const [t,o,w,l] of [[97,14,17,25],[100,39,9,10],[54,14,17,26],[52,36,10,13],[117,55,28,9],[125,50,12,18],[90,48,20,12],[60,48,20,12],[109,49,9,14]])c.fillRect(t,o,w,l);
  if(detail){
   c.fillStyle='#e4e1d2';
+  for(let i=0;i<=5;i++)c.fillRect(65,25+i*2.65,5,.11);
+  c.fillRect(65,25,.11,13.25);
   for(let i=0;i<4;i++)c.fillRect(108,26+i*2.65,5,.1);
   c.fillStyle='#564f4b';
   for(let t of [98,100]){c.beginPath();c.arc(t,48,.34,0,Math.PI*2);c.fill()}
@@ -1987,7 +2177,7 @@ function moHouse(x,z,w,d,a,y){
    else if(x===1105.28){w=11.19;d=8.07}
   }
   if(x===1120.75)a=.797;
-  if([1150.88,1147.89,1134.13].includes(x)){
+  if([1116.2,1150.88,1147.89,1134.13].includes(x)){
    B(0,.54,-d/2,w,3.85,.17,'#554539');
    for(const t of [-w/2,w/2])B(t,.54,0,.17,3.85,d,white,siding);
    B(0,2.32,0,w,.22,d,white);
@@ -2011,6 +2201,8 @@ function moHouse(x,z,w,d,a,y){
   for(let j=-3;j<=3;j+=2)B(6,1.25,j,.13,2.9,.13,white);
   return true
  }
+ B(0,2.06,4.5,3.42,6.4,3.6,white,siding);
+ B(0,5.28,4.5,3.5,.23,4,dark);
  // Two opposing shed roofs with an open stairwell between them.
  for(const side of [-1,1]){
   const t=side*5.65;
@@ -2029,13 +2221,18 @@ function moHouse(x,z,w,d,a,y){
   B(edge,2.94,7.84,5.05,.22,2,white);
   B(edge,5.28,7.86,5.15,.15,2.1,'#666762');
   for(let q of [-1,1])B(edge+2.4*q,2.59,8.76,.12,5.3,.12,white);
+  B(t,6.34,7.36,8.75,.25,.14,white,cube,-side*.235);
+  for(let h of [2.55,5.14]){
+   B(edge,h,7.87,4.94,.08,1.62,'#aca596');
+   for(let i=-8;i<=8;i++)B(edge+i*.28,h-.065,8.7,.27,.16,.09,i%2?'#f8edd5':'#878787')
+  }
   B(edge,3.96,8.8,5,.11,.13,white);
   for(let j=-11;j<=11;j++)B(edge+j*.21,3.48,8.8,.14,.91,.09,white);
   for(let h of [1.56,4.24]){
    for(let u of [edge-1,edge+.62,t-side*2.6]){
     B(u,h,7.02,1.52,1.88,.13,white);
     B(u,h,7.11,1.34,1.68,.08,glass);
-    B(u,h,7.17,.065,1.8,.045,white)
+    B(u,h,7.17,.065,1.8,.045,white);B(u,h,7.17,1.36,.055,.045,white)
    }
    for(let u of [t-2,t+2]){
     B(u,h,-5.04,1.36,1.4,.13,'#8d9494');
@@ -2126,17 +2323,18 @@ function moLoop(){
  for(const t of [147,159]){
   post(t,31,2.46);plate(t,31,'zone',PI-a,2)
  }
- for(const [t,d] of [[144,46],[112,44],[81,44],[55,44],[149,78],[157,51]]){
+ for(const [t,d] of [[144,46],[112,44],[81,44],[49,44],[26,44],[149,78],[157,51]]){
   post(t,d,5.7);box(t,d,5.68,.27,.92,.13,steel);box(t,d+.28,5.6,.24,.38,.045,'#fffcd8')
  }
  plate(144,46,'play',PI/2-a,1.7);
  const [u,b]=moPoint(146,57);
  post(146,57,2.4);sign('Mosløyfa',u,elev(u,b)+2.22,b,1.84,.39,'#233341',PI-a).translateZ(.09);
  // Short hedge segments follow the sloping gardens without crossing driveways.
- for(const [t,d,T,D] of [[112,42,139,44],[139,44,139,20],[65,42,95,42],[95,42,95,27],[115,36,115,25],[127,85,145,85],[145,85,145,67],[71,57,79,57]]){
+ for(const [t,d,T,D] of [[112,42,139,44],[139,44,139,20],[71,25,71,42],[71,42,95,42],[95,42,95,27],[115,36,115,25],[127,85,145,85],[145,85,145,67],[71,57,79,57]]){
   const n=Math.ceil(hypot(T-t,D-d)/.78);
   for(let i=0;i<=n;i++){
    const s=t+(T-t)*i/n,r=d+(D-d)*i/n;
+   for(let j of [-1,1])box(s+.32*j,r+.38*sin(i*3+j),.7,1.1,1.08,1.52+.2*cos(i*j),i%3?'#668437':'#88a043',ball);
    box(s,r,.53,1.08,1,1.41,'#536f32');
    box(s,r,1.06,1.55,1.32,1+sin(i*8)*.25,['#6e8b36','#7c963c','#668431'][i%3],ball)
   }
@@ -2149,6 +2347,29 @@ function moLoop(){
    for(let j=-1;j<2;j++)box(r+j*.18,l+.21*sin(i+j),.69+.1*cos(i+j),.16,.18,.16,j?'#ce7390':'#ffceb4',ball)
   }
  }
+ // Upper parking court and the verge beside the bend.
+ campusCars(draw=>{
+  draw(...moPoint(66.45,17.9),a+PI/2,0,1);
+  draw(...moPoint(60.8,17.9),a+PI/2,0,-1)
+ });
+ for(let i=0;i<90;i++){
+  const t=49+4*sin(i*31.4+i*i),d=16+i*.27+.72*sin(i*11);
+  if(d>30&&t<51)continue;
+  box(t,d,.08,.19,.18,.3,i%3?'#a7a258':'#888645',cone);
+  box(t,d,.25,.1,.1,.13,i%4?'#f6d36a':'#ce86ae',ball)
+ }
+ for(let i=0;i<4;i++){
+  box(63+i,41,.45,.86,.73,1.04,'#374949');
+  box(63+i,41,1,.92,.8,.12,i%2?'#749245':'#38726e')
+ }
+ for(let t of [62.4,64.5,66.6]){
+  box(t,41.6,.38,.13,.12,1.14,'#5b4b3e');fixed(...moPoint(t,41.6),.21)
+ }
+ for(let i=0;i<5;i++)box(64.5,41.7,.14+i*.18,4.4,.09,.11,'#967959');
+ post(62.5,42,2.35);
+ const [px,pz]=moPoint(62.5,42);
+ for(const [msg,h,H] of [['P',2.12,.58],['Privat parkering',1.68,.3]])
+  sign(msg,px,elev(px,pz)+h,pz,.82,H,'#202327',.38-a).translateZ(.095);
  for(let i=0;i<5;i++){
   box(106.8+i*.92,41,.49,.84,.73,1,'#405541');
   box(106.8+i*.92,41,1,.89,.82,.13,i%2?'#427248':'#273938')
@@ -2359,12 +2580,22 @@ const eastBridge=roads.find(r=>r[2]==='Skytterseter bru');
 eastBridge[0][eastBridge[0].length-1]=[1942.7,5767.3];
 roads.push(...FOLK.roads);houses.push(...FOLK.houses);areas.push(...FOLK.areas);
 dalFootprints(houses);
+// Two inruns are tagged as generic buildings in the source map.
+for(let i=houses.length-1;i>=0;i--){
+ const [u,b]=houses[i];
+ if(b>6129&&b<6132&&[1869.41,1860.48,1897.31].includes(u))houses.splice(i,1)
+}
 const mapWidth=3220,mapLength=7430,rows=1760,cols=700;
 function beyondSouth(u,b){return u< -1064||u>(b>5580&&b<5980?2128:b>=3885?1926:1064)||b>6335}
 function elev(x,z){
  if(x>1920&&z>5550&&z<6020)return elev(1920,z)+(elev(1920,5770)-elev(1920,z))*clamp((x-1920)/35,0,1);
  let a=clamp((x/2212+.5)*512-.5,0,702.99),b=clamp((z/2228+.5)*512-.5,0,1790.99),i=(a|0)+704*(b|0);a%=1;b%=1;
- return ((h[i]*(1-a)+h[i+1]*a)*(1-b)+(h[i+704]*(1-a)+h[i+705]*a)*b)*.1
+ const terrain=((h[i]*(1-a)+h[i+1]*a)*(1-b)+(h[i+704]*(1-a)+h[i+705]*a)*b)*.1;
+ if(x>1876&&x<1928&&z>6109&&z<6152){
+  const blend=clamp(min(x-1876,1928-x,z-6109,6152-z)/8,0,1);
+  return terrain+(3.4-terrain)*blend
+ }
+ return terrain
 }
 const ground=document.createElement('canvas'),N=ground.width=ground.height=matchMedia("(pointer:coarse)").matches||renderer.capabilities.maxTextureSize<8192?4096:8192,g=ground.getContext('2d',{willReadFrequently:true});
 g.scale(N/mapWidth,N/mapLength);g.translate(1080,1080);g.fillStyle='#93b86c';g.fillRect(-1080,-1080,mapWidth,mapLength);
@@ -2898,8 +3129,13 @@ function plant(x,z,H,pine=false,y=elev(x,z)){
   vegetation.get(key).instances.push(o.matrix.clone())
  }
 }
-DATA.canopy=DATA.canopy.filter(([x,z])=>!(x>1603&&x<1623&&z>5128&&z<5162));
+DATA.canopy=DATA.canopy.filter(([x,z])=>!(x>1839&&x<1926&&z>6104&&z<6150)&&!(x>1603&&x<1623&&z>5128&&z<5162));
 for(let [x,z,H] of DATA.canopy){
+ // Keep the view from Aksel Bråtens veg just above the treetops.
+ if(z>5910&&z<6145&&abs(x-1771-.309*(z-5899))<14){
+  const sight=elev(1771,5899)+2+(z-5899)*.095;
+  H=min(H,max(2,sight-elev(x,z)-1))
+ }
  const woodland=red(x,z)===84;
  plant(x,z,min(H,30),rand()<(woodland?.53:.13))
 }
@@ -2919,6 +3155,10 @@ for(let i=0;i<58;i++){
 }
 for(const [t,d,H] of [[162,51,8],[166,33,9],[145,87,8],[83,80,9],[73,36,7],[163,14,11],[165,15,10],[47,16,9],[93,16,7],[2,-12,7],[101,-8,9],[108,-9,11]]){
  const [u,b]=moPoint(t,d);plant(u,b,H);DATA.canopy.push([u,b,H])
+}
+for(let i=0;i<26;i++){
+ const u=1840+i*1.32,b=6149+.9*sin(i*7);
+ plant(u,b,4+3*sin(i*5.5),i%4===0)
 }
 finishTrees();
 
@@ -3497,6 +3737,7 @@ function commercial(p,h,wall,groundY=elev,store=false){
   const pt=(t,v,k)=>[u+t*dx+k*dz,y+v,b+t*dz-k*dx];
   function band(a,b,v,w,col,k=0){quad(pt(a,v,k),pt(a,w,k),pt(b,w,k),pt(b,v,k),col)}
   band(0,L,-4,.52,'#777776');band(0,L,.52,h-.36,wall);band(0,L,h-.36,h,'#42494f');
+  if(store==='plain')continue;
   if(store){
    for(let side of [-1,1]){
     band(0,L,h-1.15,h-.32,'#263847',side*.035);
@@ -4197,6 +4438,19 @@ for(let [x,z,w,d,a,k,manor,outline,roofH] of rows){
   }
  }
 
+ if(z>5900&&x===1776.67){
+  commercial(outline,6.1,'#46474f',()=>y,'plain');
+  for(let t of [-7,-3,1,5,9]){
+   part(t,4.8,d/2,1.84,1.09,.19,'#989996');
+   part(t,4.8,d/2+.11,1.62,.86,.1,'#273a44');
+   part(t,2.6,d/2,.06,6.8,.14,'#878a8f')
+  }
+  for(let t of [-6,4])part(t,6.54,0,1.1,2,1.17,'#979ca1');
+  add(1757,y+5.3,5933,28,2.45,3.5,'#404349',-.08);
+  continue
+ }
+ if(z>5800&&x===1707.56){worksHall(outline);continue}
+ if(z>5800&&(x===1727.31||x===1783.45)){if(x===1727.31)y=elev(1726,5840)-.68;stationShops(x,z,a,y,part);continue}
  if(rows===houses&&z>4820&&z<5010&&moHouse(x,z,w,d,a,y))continue;
  if(k==='school'&&[1610.32,1671.51,1705.4,1627.11,1655.07,1701.26].includes(x))continue;
  if(manor||wing){historicHouse();continue}
@@ -4321,7 +4575,7 @@ for(let {geo,items} of batch.values()){
 }
 batch.clear();
 }
-dalSchool();moStreet();
+dalSchool();moStreet();worksFence();dalJump();
 kebab.build();
 finishBuildings();
 const car=new T.Group;scene.add(car);
@@ -6262,6 +6516,7 @@ const hike=(()=>{
  }
  function pointTravel(u,b,title,parking){
   prepare();
+  if(worksBlocked(u,b,.36)){notice('Furuseth · Adgang forbudt');return}
   const oldPark=parked;
   parked=parking||parked||[x,z,yaw];
   for(let i=0;i<200;i++){
@@ -6274,6 +6529,11 @@ const hike=(()=>{
  }
  function jump(where){
   prepare();summit(false);running=false;clearTimeout(noteTimer);$('note').hidden=true;
+  if(sport.sites[where]){
+   const [u,b,title,a]=sport.sites[where];
+   pointTravel(u,b,title);if(!full)yaw=a;return
+  }
+  if(where==='mosloyfa'){pointTravel(...moPoint(55,48),'Mosløyfa 6');yaw=.94;return}
   if(where==='rail1'||where==='rail2'){
    pointTravel(...depot.point(where==='rail1'?7.6:-7.6,13),'Spor '+where.at(-1),[-52,1498,depot.A]);yaw=depot.A;return
   }
@@ -6694,6 +6954,221 @@ const album=(()=>{
  return {panel,reset,pick,mark,update,empty:()=>book.bottles++,pace:()=>book.owned.boots?3.8:2.6}
 })();
 
+const sport=(()=>{
+ const sites={
+  pool:[-73,1920,'Råholt Bad',-.85,'Svøm 25 m'],
+  hall:[-57,1839,'Råholthallen',-.85,'Spill i hallen'],
+  ski:[1908,6144,'Dalbakken',-1.17,'Hopp på ski']
+ };
+ const dialog=$('arena'),start=$('playSport'),select=$('discipline'),left=$('stroke'),right=$('shoot'),info=$('sportInfo');
+ const c=$('match').getContext('2d'),ink='#112e42',cream='#fffaf1',orange='#ffad47',mint='#6df7c9';
+ c.scale(2,2);c.lineCap='round';
+ const rect=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h)};
+ function dot(x,y,r,color){c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,PI*2);c.fill()}
+ function line(x,y,X,Y,w,color){c.strokeStyle=color;c.lineWidth=w;c.beginPath();c.moveTo(x,y);c.lineTo(X,Y);c.stroke()}
+ function label(msg,x,y,color=cream,size=19){
+  c.fillStyle=color;c.font='bold '+size+'px system-ui';c.textAlign='center';c.fillText(msg,x,y)
+ }
+ function fade(a,b){
+  const g=c.createLinearGradient(0,40,0,330);g.addColorStop(0,a);g.addColorStop(1,b);rect(0,0,720,330,g)
+ }
+ let site,state,game,best,record;
+ function format(n){return site==='pool'?n.toFixed(2)+' s':site==='ski'?n.toFixed(1)+' m':n+' / 5'}
+ function finish(value,msg){
+  state.done=true;
+  const improved=value>0&&(best===null||(site==='pool'?value<best:value>best));
+  if(improved){best=value;try{localStorage.setItem(record,String(value))}catch{}}
+  info.textContent=msg+' · '+format(value)+(improved?' · Ny rekord!':'');
+  left.hidden=true;right.textContent='Prøv igjen';right.classList.remove('dim')
+ }
+ function reset(){
+  record='bygdekrigen.sport.'+(site==='hall'?select.value:site);best=null;
+  try{const n=localStorage.getItem(record);if(n!==null&&Number.isFinite(+n))best=+n}catch{}
+  state={t:0,done:false};left.hidden=site!=='pool';right.classList.remove('dim');
+  game=site==='pool'?pool():site==='ski'?ski():court(select.selectedIndex);
+  draw(0)
+ }
+ function pool(){
+  let next=-1,meters=0,speed=0,elapsed=0,arm=0;
+  info.textContent='Bytt mellom venstre og høyre arm med knappene eller piltastene.';
+  left.textContent='← Venstre';right.textContent='Høyre →';
+  function highlight(){left.classList.toggle('dim',next>0);right.classList.toggle('dim',next<0)}
+  highlight();
+  return {
+   act(side){
+    if(side!==next)return;
+    next=-next;speed=min(2.65,speed+.87);arm=1;highlight()
+   },
+   update(dt){
+    if(speed||meters)elapsed+=dt;
+    speed=max(0,speed-dt*1.55);meters=min(25,meters+dt*speed);arm=max(0,arm-3*dt);
+    if(meters>=25)finish(elapsed,'I mål')
+   },
+   paint(){
+    fade('#39d9e8','#0977ab');
+    for(let i=0;i<100;i++){
+     const u=(i*109+9*sin(2*state.t+i))%720,b=49+i*37%275;
+     line(u,b,u+17,b+sin(i+state.t*4)*3,2,'#ffffff3b')
+    }
+    for(let j of [93,238]){
+     line(0,j,720,j,10,'#126b94');
+     for(let i=0;i<60;i++)rect(i*12,j-6,11,10,i%2?cream:i<12||i>=48?'#e75241':'#204982')
+    }
+    line(81,166,684,166,7,'#07568280');
+    for(let i=0;i<=5;i++){
+     const u=81+i*120;line(u,147,u,185,5,'#0756829c');label(i*5+' m',u,286)
+    }
+    const X=81+meters*24,Y=166;
+    for(let i=0;i<12;i++)dot(X-60-i*4,Y+sin(i*8+state.t*8)*10,2+i%3,'#ffffff88');
+    const kick=sin(state.t*16)*speed;
+    for(let q of [-1,1]){
+     line(X-36,Y+q*4,X-68,Y+q*(6+kick),7,'#eeb78d');
+     const a=PI*(next===q?arm:1-arm);
+     line(X-15,Y+q*8,X-15+cos(a)*29,Y+q*(10+sin(a)*22),7,'#ffd0a0')
+    }
+    line(X-40,Y,X-15,Y,19,ink);dot(X-6,Y,11,orange);line(X-2,Y-8,X-2,Y+8,3,ink);
+    return meters.toFixed(1)+' m   ·   '+elapsed.toFixed(2)+' s'
+   }
+  }
+ }
+ function court(kind){
+  const hoop=kind===3,goal=[126,171,100,0][kind],arc=[32,14,3,129][kind],level=[137,175,190,128][kind];
+  let hits=0,shots=0,flight=0,target=0,delay=0,feedback='',clock=0;
+  const aim=()=>360+(hoop?152:goal+40)*sin(clock*[2.6,2.15,3.3,2.35][kind]);
+  const guard=()=>360+goal*.75*sin(clock*3.85+1.5);
+  right.textContent=kind===2?'Slå':'Skyt';
+  info.textContent=hoop?'Treff kurven når siktet passerer midten. Bruk knappen eller mellomrom.':'Siktet går fra side til side. Skyt forbi keeperen med knappen eller mellomrom.';
+  return {
+   act(){
+    if(delay||flight)return;
+    target=aim();flight=.001;feedback=''
+   },
+   update(dt){
+    if(delay){delay=max(0,delay-dt);if(!delay&&shots===5)finish(hits,feedback);return}
+    clock+=dt;
+    if(!flight)return;
+    flight=min(1,flight+dt/(hoop?.77:kind===2?.22:.35));
+    if(flight===1){
+     const hit=hoop?abs(target-360)<30:abs(target-360)<goal-5&&abs(target-guard())>33;
+     if(hit)hits++;
+     shots++;flight=0;delay=.7;feedback=hit?'Treff!':hoop||abs(target-360)>=goal-5?'Utenfor':'Redning!'
+    }
+   },
+   paint(){
+    fade('#244455','#133546');
+    for(let i=0;i<36;i++)rect(i*20,42,17,164,i%2?'#447383':'#335f71');
+    rect(0,196,720,134,kind===2?'#c5e4eb':'#ce9561');
+    for(let i=-10;i<=10;i++)line(360+i*35,196,360+i*61,330,2,'#643d2524');
+    line(0,209,720,209,3,cream);line(174,208,111,330,4,cream);line(546,208,609,330,4,cream);
+    if(hoop){
+     rect(292,57,136,79,cream);rect(298,63,124,67,'#9dc7d2');rect(329,90,62,40,cream);rect(333,94,54,36,ink);
+     for(let i=-3;i<=3;i++)line(360+i*12,129,360+i*8,165,2,cream);
+     line(324,128,396,128,7,'#f05228')
+    }else{
+     const top=kind===2?121:81;
+     rect(360-goal,top,2*goal,202-top,'#122c40');
+     for(let u=360-goal;u<=360+goal;u+=12)line(u,top,u,202,1,'#ffffff60');
+     for(let b=top;b<201;b+=12)line(360-goal,b,360+goal,b,1,'#ffffff60');
+     for(let q of [-1,1])line(360+q*goal,top,360+q*goal,201,7,cream);
+     line(360-goal,top,360+goal,top,7,cream);
+     const g=guard(),k=kind===2?23:0;
+     for(let q of [-1,1]){
+      line(g,166+k/2,g+q*17,198,10,'#3568bb');
+      line(g,137+k,g+q*29,122+k,9,orange);dot(g+q*29,122+k,6,cream)
+     }
+     line(g,139+k,g,161+k/2,24,orange);dot(g,117+k,11,'#f4bc89')
+    }
+    const f=delay?1:flight,u=360+(target-360)*f,b=290+(level-290)*f-4*arc*f*(1-f);
+    if(!f){
+     const t=aim();dot(t,level,12,ink);dot(t,level,9,mint);dot(t,level,4,ink)
+    }
+    const r=[16,21,11,22][kind]*(1-f*.5);
+    dot(u,b,r+2,ink);dot(u,b,r,['#ffe35c',cream,'#fc4a63','#fa8033'][kind]);
+    if(kind===1)for(let j=0;j<5;j++)dot(u+cos(j*1.257)*r*.63,b+sin(j*1.257)*r*.63,r*.22,ink);
+    if(hoop){line(u-r,b,u+r,b,2,ink);line(u,b-r,u,b+r,2,ink)}
+    if(feedback)label(feedback,360,251,ink,26);
+    return select.value+'   ·   '+hits+' treff på '+shots+' skudd'
+   }
+  }
+ }
+ function ski(){
+  let phase=0,t=0,air=0,power=0,land=null,takeoff=null;
+  const flight=()=>1.25+power*1.05;
+  right.textContent='Start tilløpet';
+  info.textContent='Trykk ved den grønne kanten, så rett før du lander. Bruk knappen eller mellomrom.';
+  function launch(){
+   power=max(0,1-abs((takeoff??t)-2.1)*2.9);phase=2;right.textContent='Sett nedslag'
+  }
+  return {
+   act(){
+    if(!phase){phase=1;right.textContent='Hopp!'}
+    else if(phase===1&&takeoff===null){
+     takeoff=t;right.textContent='Sats valgt'
+    }
+    else if(phase===2&&land===null){land=flight()-air;right.textContent='Nedslag valgt'}
+   },
+   update(dt){
+    if(phase===1){t+=dt;if(t>=2.26||(takeoff!==null&&t>=2.1))launch()}
+    if(phase===2){
+     air=min(flight(),air+dt);
+     if(air>=flight()){
+      const clean=land!==null&&land<=.32;
+      finish((13+power*22)*(clean?1:.8),clean?'Telemark':'Ustøtt nedslag · 20 % trekk')
+     }
+    }
+   },
+   paint(){
+    fade('#82bde0','#e6fbfa');dot(582,102,33,'#fff6cf');
+    for(let i=0;i<72;i++){
+     const b=170+34*sin(i*.14)+22*sin(i*12);
+     c.fillStyle=i%2?'#356076':'#49768a';c.beginPath();path(c,[[i*10,b],[i*10-31,293],[i*10+31,293]]);c.fill()
+    }
+    c.fillStyle='#f6fcff';c.beginPath();path(c,[[0,72],[234,165],[235,179],[720,315],[720,330],[0,330]]);c.fill();
+    line(0,72,234,165,9,ink);line(210,155,234,165,10,'#13bb78');
+    for(let i=1;i<=3;i++)label(i*10+' m',234+i*120,206+i*33,ink,15);
+    const f=air/flight(),u=phase===2?234+f*(156+264*power):26+208*min(1,t/2.1)**1.55;
+    const b=phase===2?165+14*f+.28*(u-234)-4*f*(1-f)*(48+56*power):72+.397*u;
+    c.save();c.translate(u,b);c.rotate(phase!==2?.38:state.done?.27:-.24+.48*f);
+    line(-22,0,29,0,4,ink);line(29,0,34,-3,3,ink);
+    line(0,-3,5,-14,6,ink);line(5,-14,-3,-19,6,ink);
+    const head=phase===2&&!state.done?19:10;
+    line(-3,-19,head,-29,9,'#cd4030');line(head-5,-26,-9,-17,4,orange);dot(head+4,-32,7,ink);dot(head+8,-31,3,orange);
+    c.restore();
+    return phase===0?'Dalbakken':phase===1?'Tilløp   ·   '+Math.round(18+t*17)+' km/t':'Lengde   ·   '+((u-234)/12).toFixed(1)+' m'
+   }
+  }
+ }
+ function draw(dt){
+  if(!state.done){state.t+=dt;game.update(dt)}
+  const msg=game.paint();
+  rect(0,0,720,42,ink);label(msg,203,28);label('Rekord   '+(best===null?'–':format(best)),597,28,mint,18)
+ }
+ function act(side){if(state.done)reset();else game.act(side)}
+ start.onclick=()=>{
+  keys={};drag=null;releaseStick();v=0;
+  $('sportTitle').textContent=sites[site][2];select.hidden=site!=='hall';reset();dialog.showModal();right.focus()
+ };
+ select.onchange=()=>{reset();right.focus()};
+ left.onclick=()=>act(-1);right.onclick=()=>act(1);$('sportExit').onclick=()=>dialog.close();
+ return {sites,
+  key(e){
+   if(!dialog.open)return false;
+   if(e.target!==select&&[' ','ArrowLeft','ArrowRight'].includes(e.key)){
+    e.preventDefault();if(!e.repeat)act(e.key==='ArrowLeft'?-1:1)
+   }
+   return true
+  },
+  frame(dt){
+   if(dialog.open){draw(dt);return true}
+   site=parked&&!ride&&!room&&!itemsOpen&&!panelOpen&&!full&&!jobs.visible&&!jobs.tying&&!$('goldStory').open&&
+    Object.keys(sites).find(k=>hypot(x-sites[k][0],z-sites[k][1])<(k==='ski'?49:22));
+   start.hidden=!site;
+   if(site&&start.textContent!==sites[site][4])start.textContent=sites[site][4];
+   return false
+  }
+ }
+})();
+
 if(matchMedia('(pointer:coarse)').matches||innerWidth<=850){
  for(let b of document.querySelectorAll('nav button'))b.textContent=b.textContent.split(' · ')[1]
 }
@@ -6712,6 +7187,7 @@ function visitStation(i){
 }
 $('circle').onclick=()=>visitStation(0);$('driv').onclick=()=>visitStation(1);
 onkeydown=e=>{
+ if(sport.key(e))return;
  if(!e.repeat&&e.key.toLowerCase()==='g'){album.pick();return}
  if($('goldStory').open)return;
  if(jobs.tying){if(!e.repeat&&e.key.toLowerCase()==='f')jobs.perform();return}
@@ -6758,7 +7234,9 @@ function steering(){return (keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft
 function acceleration(){return (keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0)||throttle}
 let dragY=0;
 el.onpointerdown=e=>{dragY=e.clientY;drag=e.clientX;el.setPointerCapture(e.pointerId)};
-el.onpointermove=e=>{if(drag!==null){if(ride||room||hike.tower||!v)orbit+=(e.clientX-drag)*.007;
+el.onpointermove=e=>{if(drag!==null){const delta=(e.clientX-drag)*.007;
+ if(parked&&!ride&&!room&&!hike.tower){yaw+=delta+orbit;orbit=0}
+ else if(ride||room||hike.tower||!v)orbit+=delta;
  if(ride)cabin.tilt(ride,(dragY-e.clientY)*.006);
  dragY=e.clientY;drag=e.clientX}};
 el.onlostpointercapture=()=>drag=null;
@@ -6778,6 +7256,7 @@ function insideOutline(X,Z,outline,margin){
  return inside
 }
 function blocked(X,Z){
+ if(worksBlocked(X,Z,parked?.36:2.54))return true;
  if(X>1768&&X<1783&&Z>5768&&Z<5784&&Math.abs(X+Z-7551.7)<1.9)return true;
  if(schoolBarrier(X,Z,!!parked))return true;
  if(depot.blocked(X,Z))return true;
@@ -6958,6 +7437,7 @@ function map(){
 function frame(t){
  let dt=min(.08,(t-prev)/1000);prev=t;const step=dt;
 
+ if(sport.frame(step)){requestAnimationFrame(frame);return}
  if(finger!==null&&(full||itemsOpen||ride||panelOpen))releaseStick();
  jobs.update();album.update(t);
  updateMarket(itemsOpen||full||panelOpen?0:step);
