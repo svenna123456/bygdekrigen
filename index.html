@@ -238,7 +238,7 @@ body.aboard #trip{bottom:calc(23px + env(safe-area-inset-bottom))}
 <span id="place"></span><div id="visits">
 <button data-jump="gold">Gullverket</button><button data-jump="fork">Mot Sundet</button><button id="mist">P · Mistberget</button><button data-jump="top">Branntårnet</button><button data-jump="mine">Lykkegruva</button>
 <button data-jump="home">Eidsvolls<wbr>bygningen</button><button data-jump="north">Trondheims<wbr>vegen</button><button data-jump="asleia">Åsleia</button>
-<button data-jump="raholt">Råholt</button><button data-jump="dal">Dal</button><button data-jump="risa">Risa bru</button>
+<button data-jump="raholt">Råholt</button><button data-jump="dal">Dal</button><button data-jump="dalskole">Dal skole</button><button data-jump="risa">Risa bru</button>
 <button data-jump="train">Eidsvoll verk stasjon</button><button id="circle">Circle K · pumpe</button><button id="driv">DRIV</button></div><div id="shopVisits"></div>
 <select id="stopJump" aria-label="Hurtigreise til holdeplass"><option value="">Spor og holdeplasser …</option><option value="rail1">Eidsvoll verk · Spor 1</option><option value="rail2">Eidsvoll verk · Spor 2</option></select></section></aside>
 <div id="speed"><strong id="km">0</strong> km/t<button id="terrain"></button></div>
@@ -2170,6 +2170,174 @@ function moLoop(){
  })
 }
 
+// Local school coordinates run along the wings, southeast and southwest.
+// A covered passage spans the mapped service road. Only the wings meet the ground.
+function dalFootprints(buildings){
+ for(const [id,t,w,d,l] of [[1671.51,-12.5,37,-43,24],[1705.4,40,44,-44.5,21]]){
+  const row=buildings.find(b=>b[0]===id);
+  row[7]=[[-1,-1],[1,-1],[1,1],[-1,1],[-1,-1]].map(([i,j])=>{
+   const u=t+i*w/2,v=d+j*l/2;return [1650+(u-v)*Math.SQRT1_2,5250+(u+v)*Math.SQRT1_2]
+  })
+ }
+}
+function dalYard(c,parkingOnly=false){
+ if(!parkingOnly){
+ c.save();
+ c.translate(1650,5250);c.rotate(Math.PI/4);
+ c.fillStyle='#96938b';c.fillRect(14,-30,45,71);c.fillRect(14,39,19,15);
+ c.fillStyle='#bca785';c.fillRect(26,25,9,10);
+ c.fillStyle='#ded7bf';c.lineWidth=.1;c.strokeRect(24,-18,25,33);
+ c.beginPath();c.arc(36.5,-1.5,3,0,Math.PI*2);c.stroke();
+ c.restore();
+ }
+ c.save();
+ c.fillStyle='#ac9880';c.fillRect(1603,5130,19,32);
+ c.translate(1656,5129);c.rotate(Math.PI/4);
+ c.fillStyle='#96938d';c.fillRect(-13,-8,38,16);
+ c.fillStyle='#edeade';
+ for(let i=-12;i<=24;i+=3)for(let s of [-8,3])c.fillRect(i,s,.12,5);
+ c.restore()
+}
+function dalSchool(){
+ const dark='#413936',glass='#374e5e',white='#f5f4e9',tile='#bf5736',metal='#a4afad',a=PI/4;
+ function pt(t,d){return [1650+(t-d)*Math.SQRT1_2,5250+(t+d)*Math.SQRT1_2]}
+ function frame(x,z,r,y){
+  return (t,h,d,w,H,l,col,geo=cube,tilt=0)=>add(x+t*cos(r)-d*sin(r),y+h,z+t*sin(r)+d*cos(r),w,H,l,col,r,geo,tilt)
+ }
+ function panes(B,t,d,h,n,step=1.32,H=2){
+  B(t,h,d,n*step+.14,H+.18,.12,white);
+  for(let j=0;j<n;j++)B(t+(j-(n-1)/2)*step,h,d+.08,step-.13,H,.075,j%3===1?'#49606c':glass);
+  B(t,h+.15,d+.135,n*step,.078,.045,white)
+ }
+ function block(t,d,w,l,H,y,col){
+  const B=frame(...pt(t,d),a,y);
+  B(0,-1.6,0,w,3.3,l,'#aba89f');B(0,H/2,0,w,H,l,col,siding);
+  B(0,H,0,w+.45,.21,l+.45,'#555456');return B
+ }
+ // Tile roof above the two-tone classroom wing. Local front faces the yard.
+ const old=frame(...pt(10,0),a-PI/2,13.65);
+ old(0,.08,0,36,6.5,10.2,white);
+ old(0,5.02,0,36,3.5,10.2,dark,siding);
+ old(0,6.75,0,1,1,1,tile,roof(37,11.3,3.14,0));
+ for(let i=0;i<14;i++){
+  const d=i*.395;
+  old(0,9.9-d*.556,d,37,.064,.085,'#ad492d')
+ }
+ for(let s of [-1,1]){
+  const gable=frame(...pt(10,-18*s),s>0?a+PI:a,13.65);
+  for(let i=0;i<28;i++)gable(0,6.79+i*.11,.55,10.2-i*.36,.12,.09,dark)
+ }
+ for(let [msg,h] of [['DAL',6.34],['SKOLE',5.49]])sign(msg,...schoolLabel(10,18.67,13.65+h),msg==='DAL'?2.25:3.45,1,dark,-a);
+ function schoolLabel(t,d,y){const [x,z]=pt(t,d);return [x,y,z]}
+ for(let t of [-12,-5,2,9]){
+  panes(old,t,5.15,1.83,5,1.12,2.32);panes(old,t,5.15,5,4,1.26,2.25)
+ }
+ const entry=block(18,-13,5,12,3.34,13.65,dark);
+ entry(0,3.45,0,1,1,1,tile,roof(6,13,1.65,0));
+ block(-.5,-2,11,10,4.1,13.9,dark);
+ // Modular classrooms facing the roundabout.
+ const mod=block(9.6,42,11,29,7,13.45,'#343437');
+ const front=frame(...pt(15.12,42),a-PI/2,13.45);
+ front(0,3.56,0,29,.28,.22,'#181d22');
+ for(let j=-12;j<=12;j+=3){
+  if(j===3)continue;
+  panes(front,j,0,5.32,1,j<0?.96:1.52,1.55);
+  panes(front,j,0,1.84,1,1.42,j<0?.69:1.46)
+ }
+ front(3,3,1,3.2,8,2.3,'#3c3a3a',siding);
+ front(5.9,1.33,.14,2.2,2.7,.25,glass);
+ front(5.9,2.83,.9,3,.18,2,metal);
+ mod(0,1.55,14.56,4,2.3,.16,glass);
+ // Low covered walkway along the far side.
+ for(const [t,d,w,l,y,H] of [[-12.5,-43,37,24,14.95,6.4],[40,-44.5,44,21,12.4,4.7]]){
+  const B=block(t,d,w,l,H,y,dark);
+  for(let j=-w/2+4;j<w/2-2;j+=7)panes(B,j,l/2+.06,2.08,4);
+  B(0,4.02,l/2+1.6,w+.35,.19,3.6,white);
+  for(let i=0;i<=10;i++)B(w*(i/10-.5),1.38,l/2+3.2,.15,5.3,.15,white)
+ }
+ const link=frame(...pt(12,-45.5),a,12.7);
+ link(0,5,0,12.1,2.6,5,dark);panes(link,0,2.55,5,8,1.34,1.7);
+ const annex=block(65.5,-7,9.5,27,3.7,12.8,'#d9dbd4');
+ annex(0,1.4,13.56,1.37,2.65,.19,white);
+ // West wing along Hjeravegen, with tall glass entrance and a concrete plinth.
+ const west=frame(1610.32,5210.31,2.394,15.03);
+ west(0,-1.82,0,56,3.85,21.3,'#a5a49f');
+ west(0,2.05,0,56,4.1,21.3,'#544035');
+ west(0,4.17,0,56.6,.19,21.8,metal);
+ for(let j=-111;j<=111;j++)west(j*.25,2,10.67,.056,4,.08,'#392f29');
+ for(let t of [-22,-11,2,14,24])panes(west,t,10.75,2.03,7,1.08,2.2);
+ const door=frame(1590,5229.5,.8232,15.03);
+ door(0,2.69,.19,4,5.4,.72,dark);panes(door,0,.61,2.59,3,1.15,5);
+ for(let j=0;j<6;j++)door(0,-.57-.09*j,1+j*.31,4.3,1.1-.18*j,.33,'#898985');
+ function rail(x,z,u,b,h){
+  const L=hypot(u-x,b-z),n=Math.ceil(L/3),r=Math.atan2(b-z,u-x);
+  for(let i=0;i<=n;i++){
+   const X=x+(u-x)*i/n,Z=z+(b-z)*i/n,Y=elev(X,Z);
+   add(X,Y+h/2,Z,.075,h+.14,.075,metal);fixed(X,Z,.085);
+   if(i===n)break;
+   const dx=(u-x)/n,dz=(b-z)/n,dy=elev(X+dx,Z+dz)-Y;
+   for(let k of [.28,1])add(X+dx/2,Y+h*k+dy/2,Z+dz/2,hypot(L/n,dy),.055,.055,metal,r,cube,Math.atan2(dy,L/n))
+  }
+ }
+ rail(1604,5124,1594,5162,.9);rail(1594,5162,1586,5198,.9);
+ rail(...pt(20,57),...pt(24,54.8),1.48);rail(...pt(33,49.75),...pt(63,33),1.48);
+ function goal(x,z,r){
+  const G=frame(x,z,r,elev(x,z)),green='#438678';
+  for(let t of [-2,2]){G(t,.8,0,.11,2.66,.11,green);fixed(x+t*cos(r),z+t*sin(r),.08)}
+  G(0,2.1,0,4.1,.11,.11,green);
+  for(let j=-9;j<=9;j++)G(j*.2,1,.02,.016,2,.02,'#a0bea8');
+  for(let j=1;j<11;j++)G(0,j*.19,.02,4,.016,.02,'#a0bea8')
+ }
+ for(let d of [-18,15])goal(...pt(36.5,d),a);
+ for(let z of [5132,5160])goal(z===5132?1615:1609,z,.18);
+ // Speed sign beside the shared path, facing northbound traffic.
+ const sx=1579.2,sz=5197,sy=elev(sx,sz);
+ add(sx,sy+1.52,sz,.07,3.16,.07,metal);
+ const limit=sign('40',sx,sy+2.6,sz,.88,.88,white,-.31);
+ const material=limit.material,c=material.map.image;
+ c.width=c.height=128;
+ const ctx=c.getContext('2d');
+ for(const [r,col] of [[63,'#ba231d'],[51,'#fffcf3']]){
+  ctx.fillStyle=col;ctx.beginPath();ctx.arc(64,64,r,0,2*PI);ctx.fill()
+ }
+ ctx.fillStyle='#171b20';ctx.font='bold 68px Arial';ctx.textAlign='center';ctx.fillText('40',64,88);
+ material.alphaTest=.5;material.map.needsUpdate=true;limit.translateZ(.055);
+ const swing=frame(1606,5142,1.79,elev(1606,5142));
+ swing(0,2.7,0,10,.14,.14,'#bf452b');
+ for(let j of [-5,0,5])for(let s of [-1,1])swing(j+s*.47,1.12,0,.115,3.46,.13,'#bf452b',cube,s*.29);
+ for(let t of [-3.6,-1.4,1.4,3.6]){
+  for(let s of [-1,1])swing(t+s*.3,1.58,0,.028,2.25,.028,'#686767');
+  swing(t,.46,0,.72,.08,.35,'#303432')
+ }
+
+ for(const [X,Z] of [[1599,5164],[1600,5167],[1655,5264],[1684,5286]]){
+  const bench=frame(X,Z,a,elev(X,Z));
+  for(let d of [-.83,.83])bench(0,.45,d,2.4,.11,.42,'#956a49');
+  for(let t of [-.8,.8])bench(t,.28,0,.15,.73,1.84,metal);
+  bench(0,.83,0,2.5,.12,.96,'#af825a')
+ }
+ for(let t of [25,32]){
+  const [x,z]=pt(t,57-(t-20)*.56),y=elev(x,z);
+  add(x,y+.62,z,.13,1.34,.13,metal);add(x,y+.51,z,.145,.31,.145,'#bd302b');fixed(x,z,.07)
+ }
+ const rack=frame(...pt(30,30),a,elev(...pt(30,30)));
+ for(let t of [-1.7,1.7])for(let d of [-1,1])rack(t,1.32,d,.18,3.3,.18,'#977651');
+ for(let d of [-1,1])rack(0,2.76,d,3.65,.17,.17,'#a28a6f');
+ for(let i=0;i<7;i++)rack(-1.68,.37+i*.36,0,.1,.12,2,'#ab9374');
+ for(let t=21;t<60;t+=1.1){
+  const [x,z]=pt(t,-28);
+  add(x,elev(x,z)+.58,z,2.1,1.64,1.96,'#547439',t,ball)
+ }
+ campusCars(draw=>{
+  for(let i=-10.5;i<24;i+=3)draw(1656+(i+5.5)*.707,5129+(i-5.5)*.707,a+PI/2,0,1)
+ });
+ for(const [x,z] of [[1613,5119],[1638,5134],[1584,5189],[1666,5287]]){
+  const y=elev(x,z);add(x,y+3.1,z,.12,6.4,.12,metal);add(x,y+6.3,z,1.7,.14,.28,metal)
+ }
+ sign('Dal skole',1613,2.2+elev(1613,5119),5119,3,.71,'#245076',-2.32);
+ sign('P',1638,2.2+elev(1638,5134),5134,.68,.72,'#235185',-2.32)
+}
+
 'use strict';
 const T=THREE,$=s=>document.getElementById(s),{sin,cos,hypot,abs,PI,min,max}=Math,clamp=(n,a,b)=>min(b,max(a,n));
 let seed=1814;const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
@@ -2190,6 +2358,7 @@ if(solumSpur)solumSpur[0].splice(0,2,[801.6,4332],[809,4326]);
 const eastBridge=roads.find(r=>r[2]==='Skytterseter bru');
 eastBridge[0][eastBridge[0].length-1]=[1942.7,5767.3];
 roads.push(...FOLK.roads);houses.push(...FOLK.houses);areas.push(...FOLK.areas);
+dalFootprints(houses);
 const mapWidth=3220,mapLength=7430,rows=1760,cols=700;
 function beyondSouth(u,b){return u< -1064||u>(b>5580&&b<5980?2128:b>=3885?1926:1064)||b>6335}
 function elev(x,z){
@@ -2224,7 +2393,7 @@ for(let [p,w,name,bridge,k] of roads)for(let i=1;i<p.length;i++){
  if(bridge&&!(w<3&&abs(x+96)<16&&abs(z-1476)<12)){seg.ya=elev(...p[0]);seg.yb=elev(...p.at(-1));seg.start=p[0];seg.end=p.at(-1);bridges.push(seg)}
 }
 planRetail();
-moPaving(g);campusPaving(g);paintRetail(g,0,0,true);kebab.paint(g);
+dalYard(g);moPaving(g);campusPaving(g);paintRetail(g,0,0,true);kebab.paint(g);
 const pavedPaths=new Set(DATA.paved.map(i=>roads[i][0]));
 // The game starts inside the courtyard. Widen only its mapped approach.
 const courtEntry=[[-56.02,19.29],[-68.15,28.34],[-79.51,33.35],[-107.08,43.12],[-119.72,48.34]];
@@ -2594,6 +2763,7 @@ function roadDetail(X,Z){
  if(hypot(X-rema.x,Z-rema.z)<155)rema.paint(c);
  if(hypot(X-1780,Z-5800)<310)dalSquare(c);
  if(hypot(X-670,Z-5290)<215)dalStation.paint(c);
+ if(hypot(X-1650,Z-5220)<250)dalYard(c);
  paintRetail(c,X,Z);if(hypot(X-299,Z-2260)<155)kebab.paint(c);
  for(const r of nearby)if(r.w<4&&r.left<X+87&&r.right>X-87&&r.top<Z+87&&r.bottom>Z-87){
   if(r.paved){line(r.p,r.w+.23,'#c2bfb6');line(r.p,r.w,'#75797d')}
@@ -2728,6 +2898,7 @@ function plant(x,z,H,pine=false,y=elev(x,z)){
   vegetation.get(key).instances.push(o.matrix.clone())
  }
 }
+DATA.canopy=DATA.canopy.filter(([x,z])=>!(x>1603&&x<1623&&z>5128&&z<5162));
 for(let [x,z,H] of DATA.canopy){
  const woodland=red(x,z)===84;
  plant(x,z,min(H,30),rand()<(woodland?.53:.13))
@@ -4027,6 +4198,7 @@ for(let [x,z,w,d,a,k,manor,outline,roofH] of rows){
  }
 
  if(rows===houses&&z>4820&&z<5010&&moHouse(x,z,w,d,a,y))continue;
+ if(k==='school'&&[1610.32,1671.51,1705.4,1627.11,1655.07,1701.26].includes(x))continue;
  if(manor||wing){historicHouse();continue}
 
  const barn=['barn','farm_auxiliary'].includes(k),business=['retail','commercial','industrial','warehouse','school'].includes(k);
@@ -4149,7 +4321,7 @@ for(let {geo,items} of batch.values()){
 }
 batch.clear();
 }
-moStreet();
+dalSchool();moStreet();
 kebab.build();
 finishBuildings();
 const car=new T.Group;scene.add(car);
@@ -6111,6 +6283,7 @@ const hike=(()=>{
   }
   parked=null;mode=0;onFoot();
   if(where==='gold'){x=10437;z=-9815;yaw=-.65}
+  else if(where==='dalskole'){x=1652;z=5125;yaw=2.36}
   else if(where==='fork'){x=1987.2;z=-3127.6;yaw=1.12}
   else if(where==='home')resetCar();
   else if(where==='train'){x=-52;z=1498;yaw=depot.A}
@@ -6205,6 +6378,7 @@ const drivingSurface=(()=>{
   if(hypot(X-299,Z-2260)<240)kebab.paint(c);
   if(hypot(X-1780,Z-5800)<310)dalSquare(c);
  if(hypot(X-670,Z-5290)<280)dalStation.paint(c);
+  if(hypot(X-1656,Z-5129)<220)dalYard(c,true);
   paintRetail(c,X,Z,true);
   if(hypot(X-1120,Z-4860)<260)moPaving(c);
   c.strokeStyle='white';
