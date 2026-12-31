@@ -79,7 +79,7 @@ body.walking #backCar{display:block;position:absolute;right:20px;bottom:36px;bac
 body.walking #speed,body.walking #hint{display:none}
 @media(pointer:coarse),(max-width:850px){body.walking #backCar{right:var(--right);bottom:calc(var(--bottom) + clamp(66px,10vh,96px) + 10px)}}
 #marketTools{position:absolute;left:20px;bottom:112px;display:flex;gap:6px}
-#action,#outside,#products button{background:#ffbd52;color:#17262e}
+#action,#outside,#products button,#deposit button{background:#ffbd52;color:#17262e}
 #outside,#storeLabel,#shopVisits{display:none}
 body.indoors #outside,body.indoors #storeLabel{display:block}
 body.indoors :is(header,nav,#tools,aside,#speed,#hint,#backCar),body.aboard #marketTools,body.map #marketTools,body.browsing #marketTools,body.browsing #pad{display:none}
@@ -88,7 +88,7 @@ body.map #shopVisits{display:flex;gap:4px;justify-content:center;flex-wrap:wrap}
 #shopVisits button{font-size:12px;padding:9px;color:#ffd78d}
 #inventory{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:15;background:#102730fa;padding:19px;width:min(94vw,400px);border:1px solid #ffffff38;border-radius:18px;max-height:90dvh;overflow:auto;box-shadow:0 10px 60px #00141c85}
 #inventory,#inventory *{touch-action:pan-y}#closeBag{float:right;position:sticky;top:0}#money{color:#ffbf59;font-size:16px;margin:10px 0}
-#products div{display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-top:1px solid #ffffff26}#products em{display:block;color:#a7d6ce;font:12px system-ui}#products button:disabled{opacity:.5}
+:is(#products,#deposit) div{display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-top:1px solid #ffffff26}:is(#products,#deposit) em{display:block;color:#a7d6ce;font:12px system-ui}:is(#products,#deposit) button:disabled{opacity:.5}
 #reply{font-size:13px;color:#c2dad7}#switchBag{margin-top:12px}
 @media(pointer:coarse),(max-width:850px){#marketTools{left:var(--left);bottom:calc(var(--bottom) + clamp(66px,10vh,96px) + 12px);flex-direction:column;align-items:start}#marketTools button{font-size:12px;padding:11px}#note{bottom:40%;pointer-events:none}body.indoors #marketTools{flex-direction:row;bottom:auto;top:calc(var(--top) + 48px)}}
 @media(max-height:510px){#marketTools{flex-direction:row;bottom:calc(var(--bottom) + 66px)}body.map aside{width:60dvh}body.map #shopVisits button{padding:5px;font-size:10px}}
@@ -191,12 +191,25 @@ body.aboard #trip{bottom:calc(23px + env(safe-area-inset-bottom))}
  #speed,body.walking #backCar{right:calc(var(--right) + var(--dial) + 10px);bottom:var(--bottom)}
  #trainAction{bottom:calc(var(--bottom) + 86px)}
 }
+#found{position:absolute;bottom:37%;left:50%;transform:translateX(-50%);background:#ffd17c;color:#122c37;max-width:58vw;min-height:44px;z-index:2}
+#caseFile{margin-top:9px;color:#ffd17c}
+#sections{display:flex;gap:4px;margin:8px 0;flex-wrap:wrap}
+#sections button{flex:1;padding:10px 6px}
+#sections [aria-pressed=true]{background:#65e6ca;color:#112732}
+#products .print{display:block;border:1px dashed #759196;padding:12px;margin:9px 0;border-radius:8px;font:14px/1.45 system-ui}
+#products .ink{background:#ffefd0;color:#203342;border:3px double #ad8055}
+#products .ink strong{font:900 19px Georgia;color:#a32d36}
+#products .ink em{color:#56453c}
+#products h3{margin-bottom:4px}
+#products button{flex-shrink:0;margin:3px}
+#products span{padding-right:4px}
 </style>
 <dialog id="rope" aria-label="Flaggkrøll på Verket"><b>Flaggkrøll på Verket</b><p id="gust"></p><div id="wind"><div id="needle"></div></div><button id="tie"></button> <button id="untie">Tilbake</button></dialog>
+<button id="found" hidden></button>
 <button id="jobTarget" hidden></button>
-<dialog id="jobBoard" aria-label="Oppdrag"><article><button id="jobClose">Lukk</button><b>OPPDRAG</b><div id="jobStats"></div></article><p style="margin:12px 18px;font-size:13px;color:#b7d2da">Følg grønn markør. Gå ut av bilen ved målet og trykk på den grønne knappen eller F.</p><div id="offers"></div></dialog>
+<dialog id="jobBoard" aria-label="Oppdrag"><article><button id="jobClose">Lukk</button><b>OPPDRAG</b><div id="jobStats"></div><button id="caseFile">Den 113. eidsvollsmannen · Åpne album</button></article><p style="margin:12px 18px;font-size:13px;color:#b7d2da">Følg grønn markør. Gå ut av bilen ved målet og trykk på den grønne knappen eller F.</p><div id="offers"></div></dialog>
 <div id="storeLabel"></div><div id="marketTools"><button id="bag">Sekk</button><button id="jog" hidden>Løp</button><button id="action">Gå ut</button><button id="outside">Gå ut</button></div>
-<div id="inventory" hidden><button id="closeBag">Lukk</button><b id="bagName"></b><div id="money"></div><div id="stats"></div><p id="reply" aria-live="polite"></p><div id="products"></div><button id="switchBag">Sekken</button></div><button id="backCar">Til bilen</button>
+<div id="inventory" hidden><button id="closeBag">Lukk</button><b id="bagName"></b><div id="money"></div><div id="stats"></div><p id="reply" aria-live="polite"></p><div id="sections"></div><div id="deposit"></div><div id="products"></div><button id="switchBag">Sekken</button></div><button id="backCar">Til bilen</button>
 <div id="tools"><button id="sound">Lyd på</button><button id="travelOpen">Reis</button><button id="jobOpen" title="Oppdrag (J)">Oppdrag</button><button id="departures" hidden>Avganger</button></div>
 <section hidden id="places"><strong style="font:700 16px system-ui">Velg sete</strong><small>↑ Kjøreretning</small><div id="seatGrid"></div><small>● Opptatt · Gul er din</small><button id="closePlaces">Lukk</button></section><div id="busAction"></div><button id="trainAction" hidden></button><div id="note" hidden></div><div id="trip"><span id="rideHelp">Stå stille for å se rundt · Piltaster på PC</span><span id="triptime"></span><span id="journey"></span><button id="stopBus" hidden>STOPP</button><button id="skipBus" hidden>Hopp til avgang</button><button id="posture" hidden>Reis deg</button><button id="pickSeat" hidden></button><button id="look" hidden></button><button id="seatView" hidden>Utside</button><button id="leave">Avslutt</button></div>
 <div id="travel" hidden><button id="closeBoard" style="float:right">Lukk</button><b>Reis</b>
@@ -3106,7 +3119,7 @@ function updateMarket(dt){
 }
 function openBag(buy){
  if(master)volume(master,0);shopping=buy;itemsOpen=true;keys={};v=0;
- $('inventory').hidden=false;document.body.classList.add('browsing');listGoods('')
+ $('inventory').hidden=false;document.body.classList.add('browsing');album.reset();listGoods('')
 }
 function closeBag(){itemsOpen=false;$('inventory').hidden=true;document.body.classList.remove('browsing');keys={}}
 function listGoods(msg){
@@ -3114,17 +3127,20 @@ function listGoods(msg){
  $('bagName').textContent=shopping?room.store.title:'Ryggsekken';
  $('money').textContent=s.cash+' spillkr';
  $('stats').textContent='Energi '+Math.round(s.food)+' %   ·   Væske '+Math.round(s.water)+' %';
+ $('reply').hidden=false;$('reply').dataset.message=msg;
  $('reply').textContent=msg||(!saved?'Lagring er utilgjengelig i denne nettleseren.':shopping?'Kjøp legger varen i sekken.':'Bruk mat og drikke når du går tom.');
  const list=$('products');list.replaceChildren();
  const ids=shopping?room.store.stock:goods.map((_,i)=>i).filter(i=>s.bag[i]);
- if(!ids.length)list.textContent='Sekken er tom. Finn en butikk via Kart.';
+ if(!album.panel(list))return;
+ if(!ids.length&&!shopping)list.append('Ingen mat eller drikke.');
+ if(!ids.length&&shopping)list.textContent='Sekken er tom. Finn en butikk via Kart.';
  for(let i of ids){
   const [name,price,e,w]=goods[i],row=document.createElement('div'),desc=document.createElement('span'),btn=document.createElement('button');
   desc.textContent=name+' × '+s.bag[i];const effect=document.createElement('em');effect.textContent=[e?'+'+e+' energi':'',w?'+'+w+' væske':''].filter(Boolean).join(' · ');desc.append(effect);
   btn.textContent=shopping?'Kjøp · '+price+' kr':!w&&!e?'I sekken':e?'Spis':'Drikk';btn.disabled=shopping?s.cash<price:(!e||s.food>=100)&&(!w||s.water>=100);
   btn.onclick=()=>{
    if(shopping){if(s.cash<price)return;s.cash-=price;s.bag[i]++}
-   else{if(!s.bag[i])return;s.bag[i]--;s.food=min(100,s.food+e);s.water=min(100,s.water+w)}
+   else{if(!s.bag[i])return;s.bag[i]--;if(i===0)album.empty();s.food=min(100,s.food+e);s.water=min(100,s.water+w)}
    saveBag();listGoods(name+(shopping?' lagt i sekken':' brukt'))
   };row.append(desc,btn);list.append(row)
  }
@@ -5803,6 +5819,153 @@ const jobs=(()=>{
  return {open,close,perform,marker,update,get tying(){return knot},get visible(){return board.open}}
 })();
 
+// Permanent finds and purchases share the bag save, including the one-time case payout.
+const album=(()=>{
+ const s=supplies,book=s.album??={found:{},bottles:0,returned:0,owned:{red:true},color:'red',solved:false};
+ const cards=[
+  [-27,15,'Eidsvollsbygningen','Blekket var vått. Jeg tok brevet, men satte aldri navnet mitt under det.'],
+  [-46,1485.6,'Perrongkiosken','Under jakka bar jeg nytt fra Verket. På konvolutten sto det 113.'],
+  [-60.5,1836,'Råholthallen','Det var flere som ventet på meg enn på bussen etter hjemmekamp.'],
+  [-155,1993,'Råholt ungdomsskole','En elev fant en kvittering. «Betalt for å løpe. Ingen stemmerett inkludert.»'],
+  [1752,5790,'Dal stasjon · Spor 1','Til slutt fant de veska mi. 113 var nummeret på postruta.']
+ ];
+ const pieces=[];
+ function piece(id,u,b,card){
+  const obj=new T.Group();scene.add(obj);
+  function part(geo,color,Y,w,h,d,Z=0){
+   const mesh=new T.Mesh(geo,new T.MeshBasicMaterial({color}));
+   mesh.position.set(0,Y,Z);mesh.scale.set(w,h,d);obj.add(mesh);return mesh
+  }
+  if(card){
+   part(cube,0xfde9bc,0,.84,.55,.05);
+   for(const side of [-1,1]){
+    part(cube,0xb02b41,.1,.17,.18,.01,side*.03).position.x=.26*side;
+    for(const y of [-.16,-.06,.04])part(cube,0x855843,y,.34,.025,.01,side*.03).position.x=-.18*side
+   }
+  }else{
+   const glass=new T.CylinderGeometry(.5,.5,1,10);
+   part(glass,0x339f90,0,.18,.36,.18);part(glass,0xfaf7da,0,.19,.15,.19);
+   part(glass,0x329588,.21,.085,.11,.085);part(glass,0xffbd42,.28,.1,.045,.1)
+  }
+  obj.visible=false;pieces.push({id,u,b,card,obj})
+ }
+ cards.forEach(([u,b],i)=>piece('card'+i,u,b,true));
+ const accepts=o=>/^(KIWI|SPAR|REMA)/.test(o.title);
+ for(const o of outlets.filter(accepts))piece(o.title,o.x+sin(o.a)*2,o.z+cos(o.a)*2,false);
+ for(const [i,[u,b]] of [[-48,25],[-46,1490],[-64,1836],[-159,1994],[1755,5790]].entries())piece('glass'+i,u,b,false);
+ // Share the original animated Norwegian cloth, including its changing normals.
+ for(const [u,b] of [[-50,1482],[-65,1833],[-163,1993],[1758,5794]]){
+  const y=schoolFloor(u,b)??height(u,b);
+  const pole=new T.Mesh(new T.CylinderGeometry(.045,.076,8,8),new T.MeshLambertMaterial({color:0xffffff}));
+  pole.position.set(u,y+4,b);scene.add(pole);fixed(u,b,.08);
+  const cloth=flag.clone();cloth.scale.setScalar(.58);cloth.position.set(u,y+6.94,b);scene.add(cloth)
+ }
+ const colors={red:paint,green:'#087764',blue:'#215492',gold:'#d8982d'};
+ const panels=car.children.filter(m=>m.material?.color?.getHexString()===paint.slice(1));
+ function repaint(){for(const m of panels)m.material.color.set(colors[book.color])}
+ repaint();
+ let tab=0;
+ const count=()=>cards.filter((_,i)=>book.found['card'+i]).length;
+ const distance=p=>hypot(x-p.u,z-p.b);
+ function nearest(){
+  if(!parked||room||ride||panelOpen||itemsOpen||full||hike.tower)return;
+  return pieces.find(p=>!book.found[p.id]&&distance(p)<3.8)
+ }
+ function update(t){
+  const next=nearest();$('found').hidden=!next;
+  if(next)$('found').textContent=next.card?'G · Ta postkort':'G · Plukk flaske';
+  for(const p of pieces){
+   const m=p.obj;m.visible=!book.found[p.id]&&distance(p)<90;
+   if(!m.visible)continue;
+   m.position.set(p.u,depot.walkHeight(p.u,p.b)+(p.card?1.08:.26)+.055*sin(t*.003),p.b);
+   m.rotation.y=t*.001
+  }
+ }
+ function pick(){
+  const p=nearest();if(!p)return;
+  book.found[p.id]=true;if(!p.card)book.bottles++;
+  saveBag();lastMap=0;update(performance.now());
+  notice(p.card?'Postkort '+count()+'/5 · Se Sekk → Album':'Tomflaske · +2 kr ved panting')
+ }
+ $('found').onclick=pick;
+ function mark(c,S){
+  for(const p of pieces){
+   if(book.found[p.id]||distance(p)>(book.owned.finder?240:45))continue;
+   c.fillStyle=p.card?'#ffcf66':'#76f7ff';c.strokeStyle='#122b38';c.lineWidth=1.7/S;
+   c.beginPath();c.arc(p.u,p.b,(p.card?6:4)/S,0,PI*2);c.fill();c.stroke()
+  }
+ }
+ function reset(){tab=0;$('inventory').scrollTop=0}
+ function refresh(msg){saveBag();listGoods(msg);$('inventory').scrollTop=0;lastMap=0}
+ $('caseFile').onclick=()=>{jobs.close();openBag(false);tab=1;listGoods('')};
+ function panel(list){
+  const tabs=$('sections');tabs.replaceChildren();
+  function button(parent,title,click){
+   const b=document.createElement('button');b.textContent=title;b.onclick=click;parent.append(b);return b
+  }
+  function line(title,detail){
+   const row=document.createElement('div');list.append(row);
+   const label=document.createElement('span');label.textContent=title;row.append(label);
+   const info=document.createElement('em');info.textContent=detail;label.append(info);return row
+  }
+  $('switchBag').hidden=!room;
+  [shopping?'Varer':'Sekk','Album '+count()+'/5','Utstyr'].forEach((t,i)=>{
+   button(tabs,t,()=>{tab=i;listGoods('');$('inventory').scrollTop=0}).setAttribute('aria-pressed',tab===i)
+  });
+  $('deposit').replaceChildren();
+  if(tab===0){
+   const ok=shopping&&accepts(room.store);
+   const row=line('Pant · '+book.bottles+' flasker',ok?'2 kr per flaske':'Lever hos KIWI, REMA eller SPAR · '+book.returned+' kr pantet');
+   $('deposit').append(row);
+   if(ok)button(row,'Pant · '+2*book.bottles+' kr',()=>{
+    if(!book.bottles)return;
+    const n=book.bottles*2;s.cash+=n;book.returned+=n;book.bottles=0;refresh('Pant utbetalt · +'+n+' kr')
+   }).disabled=!book.bottles;
+   return true
+  }
+  $('reply').hidden=!$('reply').dataset.message&&saved;
+  const heading=document.createElement('h3');list.append(heading);
+  if(tab===1){
+   heading.textContent='Den 113. eidsvollsmannen';
+   list.append('En oppdiktet gåte. Finn fem postkort til fots. Gule prikker er kort, lyseblå er flasker. Les første bokstav i hvert brev.');
+   cards.forEach(([,,place,text],i)=>{
+    const found=book.found['card'+i],row=line((i+1)+' · '+place,found?'Porto betalt · Verket':'Ikke funnet');
+    row.className=found?'print ink':'print';
+    if(found){const initial=document.createElement('strong');initial.textContent=text[0];row.append(initial,text.slice(1))}
+   });
+   if(book.solved)list.append('Sak løst! Det var budet på rute 113. I veska lå en billett til Gullverket, datert 2114 … Du har fått 113 kr og gullakk.');
+   else if(count()===cards.length){
+    list.append('Hvem bar brevet?');
+    for(const answer of ['Smeden','Budet','Læreren'])button(list,answer,()=>{
+     if(book.solved)return;
+     if(answer!=='Budet'){$('reply').textContent='Se på forbokstavene en gang til.';$('inventory').scrollTop=0;return}
+     book.solved=true;book.owned.gold=true;s.cash+=113;refresh('Sak løst · +113 kr og gullakk!')
+    })
+   }
+  }else{
+   heading.textContent='Utstyr og billakk';
+   for(const [key,name,cost,desc] of [
+    ['boots','Tursko',160,'Raskere gange ute · 3,8 m/s'],
+    ['finder','Søker',240,'Vis funn opptil 240 m unna på kartet'],
+    ['red','Verkstedrød',0,'Original billakk'],['green','Byrudgrønn',190,'Billakk'],['blue','Mjøsblå',190,'Billakk'],['gold','Gullverket',0,'Løs gåten i albumet']]){
+    const row=line(name,desc),owned=book.owned[key],active=book.color===key;
+    const b=button(row,active?'I bruk':owned?(colors[key]?'Velg':'Eies'):key==='gold'?'Låst':cost+' kr',()=>{
+     if(!book.owned[key]){
+      if(key==='gold'||s.cash<cost)return;
+      s.cash-=cost;book.owned[key]=true
+     }
+     if(colors[key]){book.color=key;repaint()}
+     refresh(name+' tatt i bruk')
+    });
+    b.disabled=owned?active||!colors[key]:key==='gold'||s.cash<cost;
+    if(colors[key])row.style.borderLeft='6px solid '+colors[key],row.style.paddingLeft='9px'
+   }
+  }
+  return false
+ }
+ return {panel,reset,pick,mark,update,empty:()=>book.bottles++,pace:()=>book.owned.boots?3.8:2.6}
+})();
+
 if(matchMedia('(pointer:coarse)').matches||innerWidth<=850){
  for(let b of document.querySelectorAll('nav button'))b.textContent=b.textContent.split(' · ')[1]
 }
@@ -5821,6 +5984,7 @@ function visitStation(i){
 }
 $('circle').onclick=()=>visitStation(0);$('driv').onclick=()=>visitStation(1);
 onkeydown=e=>{
+ if(!e.repeat&&e.key.toLowerCase()==='g'){album.pick();return}
  if(jobs.tying){if(!e.repeat&&e.key.toLowerCase()==='f')jobs.perform();return}
  if(jobs.visible){if(e.key==='Escape'){e.preventDefault();jobs.close()}return}
  if(!e.repeat&&e.key.toLowerCase()==='j'){jobs.open();return}
@@ -5912,7 +6076,7 @@ function drive(dt){
  let gas=acceleration(),steer=steering();
  if(keys[' '])gas=0;
  if(parked){
-  yaw+=steer*2.35*dt;v=gas*(min(supplies.food,supplies.water)<10?1.7:hike.running&&z<-950?6.4:2.6);
+  yaw+=steer*2.35*dt;v=gas*(min(supplies.food,supplies.water)<10?1.7:hike.running&&z<-950?6.4:album.pace());
   const X=x+sin(yaw)*v*dt,Z=z-cos(yaw)*v*dt;
   if(!blocked(X,Z)&&depot.mayStep(X,Z)&&!touches(...parked,X,Z,.3)&&!contact(X,Z,yaw,true)){
    depot.move(X,Z);x=X;z=Z;stride+=v*dt*4
@@ -6048,6 +6212,7 @@ function map(){
   c.fillStyle='#143554';c.fillRect(parked[0]-12/S,parked[1]-12/S,24/S,24/S);
   c.fillStyle='white';c.font='bold '+18/S+'px Arial';c.fillText('P',parked[0]-6/S,parked[1]+6/S)
  }
+ album.mark(c,S);
  jobs.marker(c,S,cx,cz,W,H);
  c.translate(x,z);c.rotate(yaw);c.scale(1/S,1/S);c.fillStyle='#e43923';c.strokeStyle='white';c.lineWidth=3;c.beginPath();path(c,[[0,-17],[12,14],[0,8],[-12,14],[0,-17]]);c.fill();c.stroke();c.restore();
  c.font='bold 22px Arial';c.fillStyle='#162e39';c.fillRect(8,8,35,34);c.fillStyle='white';c.fillText('N',17,33);
@@ -6065,7 +6230,7 @@ function frame(t){
  let dt=min(.08,(t-prev)/1000);prev=t;const step=dt;
 
  if(finger!==null&&(full||itemsOpen||ride||panelOpen))releaseStick();
- jobs.update();
+ jobs.update();album.update(t);
  updateMarket(itemsOpen||full||panelOpen?0:step);
  if(room||itemsOpen){if(room&&!itemsOpen)shopFrame(step);requestAnimationFrame(frame);return}
 
