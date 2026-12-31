@@ -33,7 +33,7 @@ button{cursor:pointer;color:white;padding:10px;font-weight:bold;border-radius:8p
 footer{bottom:4px;left:10px;font-size:11px;text-shadow:0 1px 3px black;background:#122631bf;padding:2px 5px}a{color:white}
 #hint{bottom:40px;left:50%;transform:translateX(-50%);padding:12px 16px;white-space:nowrap}
 #pad{display:none}body.map aside{left:50%;top:46%;transform:translate(-50%,-50%);width:min(80vw,72vh)}body.map #radar{width:100%;height:auto}
-body.map #hint{display:none}@media(max-width:1300px){#hint{top:24px;bottom:auto;font-size:12px;white-space:normal;max-width:36%;text-align:center}}@media(pointer:coarse),(max-width:850px){#hint{display:none}#pad{display:flex;bottom:33px;left:10px;right:10px;gap:7px}#pad button{font-size:24px;width:58px;height:58px}#pad button:nth-child(3){margin-left:auto}header{left:8px;top:8px;padding:7px}b{font-size:18px}aside{top:8px;right:8px;font-size:11px}#radar{width:116px;height:102px}nav{left:8px;top:72px;bottom:auto;padding:3px}nav button{font-size:10px;padding:6px}nav{max-width:165px;flex-wrap:wrap}#speed{right:8px;bottom:98px;padding:4px 8px}strong{font-size:23px}footer{font-size:9px}}
+body.map #hint{display:none}@media(max-width:1300px){#hint{top:24px;bottom:auto;font-size:12px;white-space:normal;max-width:36%;text-align:center}}@media(pointer:coarse),(max-width:850px){#hint{display:none}#pad{display:flex;bottom:33px;left:10px;right:10px;gap:7px}#pad button{font-size:24px;width:58px;height:58px}header{left:8px;top:8px;padding:7px}b{font-size:18px}aside{top:8px;right:8px;font-size:11px}#radar{width:116px;height:102px}nav{left:8px;top:72px;bottom:auto;padding:3px}nav button{font-size:10px;padding:6px}nav{max-width:165px;flex-wrap:wrap}#speed{right:8px;bottom:98px;padding:4px 8px}strong{font-size:23px}footer{font-size:9px}}
 
 @media(pointer:coarse),(max-width:850px){
  body{--top:max(10px,env(safe-area-inset-top));--left:max(10px,env(safe-area-inset-left));--right:max(10px,env(safe-area-inset-right));--bottom:max(25px,env(safe-area-inset-bottom))}
@@ -45,7 +45,7 @@ body.map #hint{display:none}@media(max-width:1300px){#hint{top:24px;bottom:auto;
  nav button{padding:0 7px;min-width:64px;height:42px;font-size:12px;background:#142b34df}
  #pad{left:var(--left);right:var(--right);bottom:var(--bottom);gap:clamp(5px,1.8vw,14px)}
  #pad button{height:clamp(66px,10vh,96px);width:clamp(56px,18vw,96px);background:#112732cf;border:1px solid #ffffff80;border-radius:20px;font-size:26px;box-shadow:0 4px 14px #10263244}
- #pad button:last-child{background:#ffbe54ed;color:#1a2732}
+ #pad #brake.active{background:#ed5947}
  #pad button.active{background:white;color:#142b34;transform:scale(.94)}
  #speed{bottom:calc(var(--bottom) + clamp(66px,10vh,96px) + 12px);right:var(--right);font-size:11px;border-radius:10px}
  #speed strong{font-size:25px}
@@ -99,7 +99,6 @@ body.summit .vistaPin:not([hidden]){display:block}
 
 body.summit:not(.map) #radar,body.summit :is(#tools,#hint,#bag,#view,#road),body.map :is(.vistaPin,#backCar,#hint,#marketTools,#pad,#speed),body.browsing #backCar{display:none}
 body.summit #place{padding:5px}
-body.summit #pad button:nth-child(n+3){display:none}
 body.summit #pad{justify-content:space-between}
 body.summit #action,#jog,#pick.selected{background:#ffbf58;color:#142b34}
 #place{display:block;max-width:180px}
@@ -174,6 +173,24 @@ body.aboard #posture{background:#26665e}
 body.aboard #trip button{font-size:13px;padding:8px}
 body.aboard #trip{bottom:calc(23px + env(safe-area-inset-bottom))}
 @media(max-width:600px){body.aboard #trip{width:95vw}#rideHelp{font-size:11px}}
+#terrain{display:block;margin:4px auto 0;padding:9px;background:#354955}
+#terrain[aria-pressed=true]{background:#60e6c1;color:#102730}
+@media(pointer:coarse),(max-width:850px){
+ body{--dial:clamp(112px,min(40vw,34dvh),166px)}
+ #pad{pointer-events:none;align-items:end;justify-content:space-between}
+ #pad>*{pointer-events:auto}
+ #pad #brake{font-size:15px;height:58px;width:82px;border-radius:28px;background:#912f29e8}
+ body:is(.walking,.indoors,.summit) #pad #brake{visibility:hidden}
+ #stick{position:relative;width:var(--dial);height:var(--dial);border-radius:50%;border:2px solid #ffffffa3;box-shadow:inset 0 0 22px #081e28aa,0 4px 15px #0004;background:linear-gradient(#ffffff55,#ffffff55) center/2px 86% no-repeat,linear-gradient(#ffffff55,#ffffff55) center/86% 2px no-repeat,#102934aa}
+ #stick i{position:absolute;inset:31%;border-radius:50%;background:#ffc361;border:2px solid #ffe1a4;box-shadow:0 4px 10px #07171e99}
+ #speed,body.walking #backCar{bottom:calc(var(--bottom) + var(--dial) + 8px)}
+ #terrain{font-size:12px;min-width:96px}
+ #trainAction{bottom:calc(var(--bottom) + var(--dial) + 66px)}
+}
+@media(max-height:510px) and (orientation:landscape){
+ #speed,body.walking #backCar{right:calc(var(--right) + var(--dial) + 10px);bottom:var(--bottom)}
+ #trainAction{bottom:calc(var(--bottom) + 86px)}
+}
 </style>
 <dialog id="rope" aria-label="Flaggkrøll på Verket"><b>Flaggkrøll på Verket</b><p id="gust"></p><div id="wind"><div id="needle"></div></div><button id="tie"></button> <button id="untie">Tilbake</button></dialog>
 <button id="jobTarget" hidden></button>
@@ -181,7 +198,7 @@ body.aboard #trip{bottom:calc(23px + env(safe-area-inset-bottom))}
 <div id="storeLabel"></div><div id="marketTools"><button id="bag">Sekk</button><button id="jog" hidden>Løp</button><button id="action">Gå ut</button><button id="outside">Gå ut</button></div>
 <div id="inventory" hidden><button id="closeBag">Lukk</button><b id="bagName"></b><div id="money"></div><div id="stats"></div><p id="reply" aria-live="polite"></p><div id="products"></div><button id="switchBag">Sekken</button></div><button id="backCar">Til bilen</button>
 <div id="tools"><button id="sound">Lyd på</button><button id="travelOpen">Reis</button><button id="jobOpen" title="Oppdrag (J)">Oppdrag</button><button id="departures" hidden>Avganger</button></div>
-<section hidden id="places"><strong style="font:700 16px system-ui">Velg sete</strong><small>↑ Kjøreretning</small><div id="seatGrid"></div><small>● Opptatt · Gul er din</small><button id="closePlaces">Lukk</button></section><div id="busAction"></div><button id="trainAction" hidden></button><div id="note" hidden></div><div id="trip"><span id="rideHelp">Dra for å se rundt · Piltaster på PC</span><span id="triptime"></span><span id="journey"></span><button id="stopBus" hidden>STOPP</button><button id="skipBus" hidden>Hopp til avgang</button><button id="posture" hidden>Reis deg</button><button id="pickSeat" hidden></button><button id="look" hidden></button><button id="seatView" hidden>Utside</button><button id="leave">Avslutt</button></div>
+<section hidden id="places"><strong style="font:700 16px system-ui">Velg sete</strong><small>↑ Kjøreretning</small><div id="seatGrid"></div><small>● Opptatt · Gul er din</small><button id="closePlaces">Lukk</button></section><div id="busAction"></div><button id="trainAction" hidden></button><div id="note" hidden></div><div id="trip"><span id="rideHelp">Stå stille for å se rundt · Piltaster på PC</span><span id="triptime"></span><span id="journey"></span><button id="stopBus" hidden>STOPP</button><button id="skipBus" hidden>Hopp til avgang</button><button id="posture" hidden>Reis deg</button><button id="pickSeat" hidden></button><button id="look" hidden></button><button id="seatView" hidden>Utside</button><button id="leave">Avslutt</button></div>
 <div id="travel" hidden><button id="closeBoard" style="float:right">Lukk</button><b>Reis</b>
 <select id="departure" aria-label="Fra holdeplass"></select>
 <span id="when"></span> <button id="now">Nå</button><button id="station">Til stasjonen</button>
@@ -197,9 +214,9 @@ body.aboard #trip{bottom:calc(23px + env(safe-area-inset-bottom))}
 <button data-jump="raholt">Råholt</button><button data-jump="dal">Dal</button><button data-jump="risa">Risa bru</button>
 <button data-jump="train">Eidsvoll verk stasjon</button><button id="circle">Circle K · pumpe</button><button id="driv">DRIV</button></div><div id="shopVisits"></div>
 <select id="stopJump" aria-label="Hurtigreise til holdeplass"><option value="">Spor og holdeplasser …</option><option value="rail1">Eidsvoll verk · Spor 1</option><option value="rail2">Eidsvoll verk · Spor 2</option></select></section></aside>
-<div id="speed"><strong id="km">0</strong> km/t</div>
-<div id="hint">WASD / piltaster · Kjør &nbsp; &nbsp; Mellomrom · Brems &nbsp; &nbsp; Dra for å se rundt</div>
-<div id="pad"><button data-key="a">◀</button><button data-key="d">▶</button><button data-key="s">▼</button><button data-key="w">▲</button></div>
+<div id="speed"><strong id="km">0</strong> km/t<button id="terrain"></button></div>
+<div id="hint">WASD / piltaster · Kjør &nbsp; &nbsp; Mellomrom · Brems &nbsp; &nbsp; Stå stille for å se rundt</div>
+<div id="pad"><button data-key=" " id="brake">Brems</button><div id="stick" role="group" aria-label="Styrespak. Opp for framover, ned for revers, sidelengs for å svinge."><i></i></div></div>
 <footer>© <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap-bidragsytere</a> · ODbL &nbsp; | &nbsp; Terreng © Kartverket · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank">CC BY 4.0</a></footer>
 <script>console.warn('Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation'),
 /**
@@ -2172,7 +2189,7 @@ const trafficIslands=(()=>{
   if(!same(p[0],p.at(-1)))continue;
   rings.push(p);for(const pt of p)nodes.add(pt.join(','))
  }
- const arms=new Map();
+ const roundCount=rings.length,arms=new Map();
  for(const {rule,p} of nearby){
   if(rule!==1)continue;
   const q=nodes.has(p[0].join(','))?p:p.slice().reverse();
@@ -2181,9 +2198,9 @@ const trafficIslands=(()=>{
   if(other&&hypot(q[0][0]-other[0][0],q[0][1]-other[0][1])<24)rings.push(q.concat(other.slice().reverse()));
   else arms.set(key,q)
  }
- return rings.map(p=>{
+ return rings.map((p,i)=>{
   const X=p.map(v=>v[0]),Z=p.map(v=>v[1]);
-  return {p,left:min(...X),right:max(...X),top:min(...Z),bottom:max(...Z)}
+  return {p,round:i<roundCount,left:min(...X),right:max(...X),top:min(...Z),bottom:max(...Z)}
  })
 })();
 // Remove generated trunks from the crossing area before both rendering and collision setup.
@@ -3278,8 +3295,8 @@ function enterMall(store){
   crowd.instanceMatrix.needsUpdate=true;if(crowd.instanceColor)crowd.instanceColor.needsUpdate=true
  }
  r.move=dt=>{
-  r.A+=((keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0))*dt*2.2;
-  const ds=((keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0))*dt*3.1;
+  r.A+=steering()*dt*2.2;
+  const ds=acceleration()*dt*3.1;
   function free(u,b){return u> -13.6&&u<13.6&&b> -18.7&&b<10.65&&!walls.some(([x,z,w,d])=>abs(u-x)<w&&abs(b-z)<d)}
   const a=r.A+orbit,X=r.X+ds*sin(a),Z=r.Z-ds*cos(a);
   if(free(X,r.Z))r.X=X;if(free(r.X,Z))r.Z=Z;
@@ -3369,8 +3386,8 @@ function leaveShop(){
 $('outside').onclick=leaveShop;
 function shopFrame(dt){
  const r=room;if(r.mall){r.frame(dt);return}
- r.A+=((keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0))*dt*2.2;
- const ds=((keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0))*dt*2.4;
+ r.A+=steering()*dt*2.2;
+ const ds=acceleration()*dt*2.4;
  r.X=clamp(r.X+sin(r.A+orbit)*ds,-1.33,1.33);r.Z=clamp(r.Z-cos(r.A+orbit)*ds,-2.55,4.45);
  r.eye.aspect=cam.aspect;r.eye.fov=cam.aspect<.8?94:69;r.eye.updateProjectionMatrix();
  r.eye.position.set(r.X,1.59,r.Z);r.eye.lookAt(r.X+sin(r.A+orbit),1.54,r.Z-cos(r.A+orbit));
@@ -5440,7 +5457,7 @@ const hike=(()=>{
   }
   scene.fog.density=tower?.000049:baseFog+(.00058-baseFog)*blend;
   if(tower){
-   if(!full)turn+=dt*1.15*(+(keys.d||keys.arrowright||false)- +(keys.a||keys.arrowleft||false));
+   if(!full)turn+=dt*1.15*steering();
    const A=turn+orbit;cam.position.set(peak[0],land(...peak)-146,peak[1]);
    cam.lookAt(cam.position.x+sin(A)*100,cam.position.y-20,cam.position.z-cos(A)*100);panorama()
   }
@@ -5583,21 +5600,36 @@ const hike=(()=>{
 const drivingSurface=(()=>{
  const canvas=document.createElement('canvas');canvas.width=canvas.height=512;
  const c=canvas.getContext('2d',{willReadFrequently:true});
- const toggle=document.createElement('button');$('shopVisits').append(toggle);
- let walks=false,ox=Infinity,oz=Infinity,mask,verge;
- try{walks=localStorage.getItem('bygdekrigen.sidewalk')==='1'}catch{}
- function label(){toggle.textContent='Kjør på fortau · '+(walks?'På':'Av');toggle.setAttribute('aria-pressed',String(walks))}
+ const toggle=$('terrain');
+ let free=true,ox=Infinity,oz=Infinity,mask,water;
+ try{free=localStorage.getItem('bygdekrigen.terrain')!=='0'}catch{}
+ function label(){toggle.textContent='Terreng '+(free?'på':'av');toggle.setAttribute('aria-pressed',String(free))}
  label();toggle.onclick=()=>{
-  if(walks&&!parked&&value(x,z)===1){notice('Kjør ut på veien først');return}
-  walks=!walks;label();try{localStorage.setItem('bygdekrigen.sidewalk',walks?'1':'0')}catch{}
+  if(free&&!value(x,z)){notice('Kjør tilbake til vei eller sti først');return}
+  free=!free;label();try{localStorage.setItem('bygdekrigen.terrain',free?'1':'0')}catch{}
+  notice(free?'Fri kjøring i terrenget':'Bare vei, sti og parkering')
  };
+ // Only give large, closed roundabouts a raised centre. Keep the outer apron clear.
+ const raised=[];
+ for(const {p,left,right,top,bottom,round} of trafficIslands){
+  if(!round||min(right-left,bottom-top)<26)continue;
+  const u=(left+right)/2,b=(top+bottom)/2;
+  const radius=min(...segments.map(s=>dist(s,u,b)-s.w/2))-3;
+  if(!(radius>2))continue;
+  raised.push([u,b,radius]);
+  for(const [r,h,color] of [[radius,.46,0xb2ac9e],[radius-.32,.53,0x688442]]){
+   const disk=new T.Mesh(new T.CylinderGeometry(r,r,h+1,40),new T.MeshLambertMaterial({color}));
+   disk.position.set(u,height(u,b)+(h-1)/2,b);scene.add(disk)
+  }
+ }
  function render(X,Z){
   ox=Math.floor(X)-128;oz=Math.floor(Z)-128;
   c.setTransform(2,0,0,2,-2*ox,-2*oz);c.clearRect(ox,oz,256,256);
   c.lineCap=c.lineJoin='round';
   function stroke(p,w){c.lineWidth=w;c.beginPath();path(c,p);c.stroke()}
   c.strokeStyle='#ff0000';
-  for(const r of nearby)if(r.paved&&r.left<X+136&&r.right>X-136&&r.top<Z+136&&r.bottom>Z-136)stroke(r.p,r.w);
+  for(const r of nearby)if((r.paved||r.w<3)&&r.left<X+136&&r.right>X-136&&r.top<Z+136&&r.bottom>Z-136)stroke(r.p,r.w);
+  if(Z< -940)stroke(RIDGE.walk,3);
   c.fillStyle=c.strokeStyle='white';
   function lots(fields){
    for(const [k,...rings] of fields)if(k==='parking'){
@@ -5621,25 +5653,27 @@ const drivingSurface=(()=>{
   for(const r of nearby)if(r.w>=3&&r.left<X+136&&r.right>X-136&&r.top<Z+136&&r.bottom>Z-136)stroke(r.p,r.w);
   if(hypot(X-811,Z-4278)<260)solumAccess(c,true);
   mask=c.getImageData(0,0,512,512).data;
-  // Separate low-speed margin. Keep the sidewalk toggle and the original road mask intact.
-  c.clearRect(ox,oz,256,256);c.fillStyle=c.strokeStyle='white';
-  const local=r=>r.left<X+140&&r.right>X-140&&r.top<Z+140&&r.bottom>Z-140;
-  for(const r of nearby)if(r.w>=4&&local(r))stroke(r.p,r.w+7);
-  for(const r of trafficIslands)if(local(r)){c.beginPath();path(c,r.p);c.fill()}
-  verge=c.getImageData(0,0,512,512).data
+  water=null;
+  if(Z< -940){
+   c.clearRect(ox,oz,256,256);
+   for(const [kind,...rings] of RIDGE.fields)if(kind==='water'){
+    c.beginPath();for(const p of rings)path(c,p);c.fill('evenodd')
+   }
+   water=c.getImageData(0,0,512,512).data
+  }
  }
  function value(X,Z){
   if(abs(X-ox-128)>119||abs(Z-oz-128)>119)render(X,Z);
   const i=4*(Math.floor((X-ox)*2)+512*Math.floor((Z-oz)*2));
   return mask[i+3]<115?0:mask[i+1]===0?1:2
  }
- function terrain(X,Z){
-  if(value(X,Z)>=(walks?1:2))return 2;
-  const i=4*(Math.floor((X-ox)*2)+512*Math.floor((Z-oz)*2));
-  return verge[i+3]>=115?1:0
+ function allowed(X,Z){
+  const road=value(X,Z);
+  if(!road&&(!free||water?.[4*(Math.floor((X-ox)*2)+512*Math.floor((Z-oz)*2))+3]>114))return false;
+  return !raised.some(([u,b,r])=>touches(X,Z,yaw,u,b,r))
  }
- const allowed=(X,Z)=>terrain(X,Z)>0;
- allowed.terrain=terrain;
+ allowed.terrain=value;
+ allowed.raised=raised;
  return allowed
 })();
 
@@ -5664,7 +5698,11 @@ const jobs=(()=>{
   ['flag','Flaggkrøll på Verket',181,'«Det tar to minutter», sa 17. mai-komiteen. Nå henger halve flaggrekka i en bjørk. Fest tre knuter ved Eidsvollsbygningen når vinden løyer.',[
    [house,'Fest første knute'],[house,'Fest andre knute'],[house,'Fest siste knute']]],
   ['view','Utsikt fra Mistberget',650,'Turlaget trenger en siktrapport. Gå opp i branntårnet og speid først mot nord, deretter mot sør. Snu deg med A og D eller dra på skjermen.',[
-   [tower,'Speid mot nord','Nord'],[tower,'Speid mot sør','Sør']]]
+   [tower,'Speid mot nord','Nord'],[tower,'Speid mot sør','Sør']]],
+  ['minute','Protokollen fra 2114',314,'Skoleavisa har fått et brev fra framtida. I 2114 er halve bygda blitt rundkjøring, og ingen finner avkjøringa til grunnlovsjubileet. Finn det gamle kartet på Verket før trykkfristen.',[
+   [school,'Hent brevet fra 2114'],[house,'Kopier kartet fra arkivet'],[school,'Lever kartet til redaksjonen']]],
+  ['express','Ekspresspost anno 1814',212,'Museet prøver historisk postgang. Hesten har tatt bussen. Hent en kopi av Grunnloven på Verket og få den til utstillingen ved Dal stasjon.',[
+   [house,'Hent den forseglede kopien'],[place('Dal stasjon · Spor 1',1752,5790),'Lever til museumsverten']]]
  ];
  const state=supplies.jobs??={id:null,step:0,done:{},earned:0};
  const current=()=>offers.find(j=>j[0]===state.id);
@@ -5801,10 +5839,33 @@ onkeydown=e=>{
  if(!e.repeat){if(k==='b')returnToCar();if(k==='v')$('road').click();if(k==='r')resetCar();if(k==='c')$('view').click();if(k==='m'||(k==='escape'&&full))$('expand').click()}
  keys[k]=true
 };
-onkeyup=e=>keys[e.key.toLowerCase()]=false;onblur=()=>{keys={};drag=null};
+onkeyup=e=>keys[e.key.toLowerCase()]=false;onblur=()=>{keys={};drag=null;releaseStick();$('brake').classList.remove('active')};
+// One captured finger steers. The other can hold the brake.
+const stick=$('stick');
+let finger=null,throttle=0,turnInput=0;
+function releaseStick(){
+ finger=null;throttle=turnInput=0;stick.firstChild.style.transform=''
+}
+function moveStick(e){
+ if(e.pointerId!==finger)return;
+ const rect=stick.getBoundingClientRect(),r=rect.width*.31;
+ const dx=e.clientX-rect.left-rect.width/2,dy=e.clientY-rect.top-rect.height/2;
+ const scale=max(r,hypot(dx,dy));
+ const axis=n=>Math.sign(n)*max(0,abs(n)-.13)/.87;
+ turnInput=axis(dx/scale);throttle=axis(-dy/scale);
+ stick.firstChild.style.transform='translate('+dx*r/scale+'px,'+dy*r/scale+'px)'
+}
+stick.onpointerdown=e=>{
+ if(finger!==null)return;
+ finger=e.pointerId;stick.setPointerCapture(finger);moveStick(e)
+};
+stick.onpointermove=moveStick;
+stick.onpointerup=stick.onpointercancel=stick.onlostpointercapture=e=>{if(finger===e.pointerId)releaseStick()};
+function steering(){return (keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)||turnInput}
+function acceleration(){return (keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0)||throttle}
 let dragY=0;
 el.onpointerdown=e=>{dragY=e.clientY;drag=e.clientX;el.setPointerCapture(e.pointerId)};
-el.onpointermove=e=>{if(drag!==null){orbit+=(e.clientX-drag)*.007;
+el.onpointermove=e=>{if(drag!==null){if(ride||room||hike.tower||!v)orbit+=(e.clientX-drag)*.007;
  if(ride)cabin.tilt(ride,(dragY-e.clientY)*.006);
  dragY=e.clientY;drag=e.clientX}};
 el.onlostpointercapture=()=>drag=null;
@@ -5848,7 +5909,7 @@ function blocked(X,Z){
  })
 }
 function drive(dt){
- let gas=+(keys.w||keys.arrowup||false)-(keys.s||keys.arrowdown||false),steer=+(keys.d||keys.arrowright||false)-(keys.a||keys.arrowleft||false);
+ let gas=acceleration(),steer=steering();
  if(keys[' '])gas=0;
  if(parked){
   yaw+=steer*2.35*dt;v=gas*(min(supplies.food,supplies.water)<10?1.7:hike.running&&z<-950?6.4:2.6);
@@ -5858,11 +5919,14 @@ function drive(dt){
   }else v=0;
   return
  }
- if(gas)v+=gas*(v*gas<0?14:7.6)*dt;
+ if(gas){
+  const target=gas*(gas>0?27:9);
+  v+=clamp(target-v,-dt*(v>0?14:7.6),dt*(v<0?14:7.6))
+ }
  v=Math.sign(v)*max(0,abs(v)-dt*(keys[' ']?21:gas?.7:3.2));
  v=clamp(v,-9,(z< -1080?hike.asphalt(x,z):red(x,z)===87)?27:15);
  // Keep momentum when cutting a corner, but slow down on grass and splitter islands.
- if(drivingSurface.terrain(x,z)===1)v-=Math.sign(v)*min(max(0,abs(v)-5),dt*12);
+ if(drivingSurface.terrain(x,z)<2)v-=Math.sign(v)*min(max(0,abs(v)-5),dt*12);
  const oldYaw=yaw; yaw+=steer*clamp(v/5,-1,1)*dt*1.78/(1+abs(v)*.029);
  let X=x+sin(yaw)*v*dt,Z=z-cos(yaw)*v*dt;
  const hit=contact(X,Z,yaw,true);
@@ -5878,7 +5942,6 @@ function drive(dt){
   yaw=oldYaw;
   impact(hit||'Hinder')
  }else{x=X;z=Z}
- if(drag===null&&abs(v)>1)orbit*=Math.exp(-dt*3);
 }
 function camera(){
  const [u,b,aCar]=parked||[x,z,yaw],dx=sin(aCar),dz=-cos(aCar);
@@ -5886,6 +5949,7 @@ function camera(){
  car.position.set(u,height(u,b)+.029,b);
  car.rotation.set(Math.atan((height(u+dx*1.6,b+dz*1.6)-height(u-dx*1.6,b-dz*1.6))/3.2),-aCar,Math.atan((height(u-dz,b+dx)-height(u+dz,b-dx))/2),'YXZ');
  if(ride){rideView();return}
+ if(v)orbit=0;
  const y=parked?depot.walkHeight(x,z):height(x,z);
  let a=yaw+orbit,d=[8.7,15,.78][mode],H=[3.85,10,1.97][mode];
  if(parked){d=[4.6,10,0][mode];H=[2.45,6,1.64][mode]}
@@ -6000,6 +6064,7 @@ function map(){
 function frame(t){
  let dt=min(.08,(t-prev)/1000);prev=t;const step=dt;
 
+ if(finger!==null&&(full||itemsOpen||ride||panelOpen))releaseStick();
  jobs.update();
  updateMarket(itemsOpen||full||panelOpen?0:step);
  if(room||itemsOpen){if(room&&!itemsOpen)shopFrame(step);requestAnimationFrame(frame);return}
