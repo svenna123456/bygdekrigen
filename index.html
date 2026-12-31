@@ -2051,15 +2051,40 @@ function dalJump(){
    const [u,b]=pt(t,d);add(u,h,b,W,H,D,color,a,cube,r)
   }
   const mid=(high+low)/2;
-  B(length/2,0,mid-.28,L,.53,w,'#cfcbc0',tilt);
+  const tall=length>30,rail='#706e67';
+  B(length/2,0,mid-.28,L,.53,w,rail,tilt);
+  for(let t=.1;t<length;t+=.2){
+   B(t,0,high+t*slope+.018,.2*L/length-.007,.07,w-.16,Math.round(t*5)%3?'#e4c58b':'#d5b582',tilt)
+  }
+  for(let i=0;i<20;i++)B(length+.1+.2*i,0,low+.01,.194,.07,w,'#e7c998');
+  if(tall){
+   for(let i=0;i<5;i++)B(-4.1,0,high+.12+i*.22,.15,.17,w,rail);
+   for(let d of [-1.98,-.74,1.7]){
+    B(-4.23,d,high+1.5,.1,3.64,.1,'#4e5356');
+    B(-4.38,d,high+2.56,.26,1.47,.38,'#bbbeb8')
+   }
+   for(let i=0;i<3;i++)for(let q of [-1,1]){
+    const [X,Z]=pt(0,0);
+    add(X,high-2.5-3.3*i,Z,4.98,.09,.1,'#464746',PI/2+a,cube,q*.736)
+   }
+  }
+  if(length>20){
+   for(let t=.18;t<length;t+=.37){
+    B(t,w/2+.65,high+t*slope,.385,.19,1.28,'#988a78')
+   }
+   for(let t=0;t<=length;t+=2)B(t,w/2+1.25,high+t*slope+.47,.1,1.25,.11,rail);
+   for(let h of [.43,.71,1.02])B(length/2,w/2+1.25,mid+h,L,.11,.11,rail,tilt)
+  }
   B(-2,0,high-.4,4.3,.9,w,'#655444');
   B(length+2,0,low-.34,4.3,.6,w,'#bcb4a7');
   for(let q of [-1,1]){
    const d=q*w/2;
-   B(length/2,d,mid,L,1.18,.18,'#877261',tilt);
+   B(length/2,d,mid-.24,L,.56,.18,rail,tilt);
+   if(length===20)continue;
+   for(let j=0;j<4;j++)B(length/2,d,mid+.11+.19*j,L,.156,.14,j%2?'#79776e':'#8c867a',tilt);
    B(length/2,d,mid+.81,L,.13,.17,'#d3cac3',tilt);
    B(-2,d,high+.42,4.1,1.03,.16,'#8a7663');
-   B(-3,d,high+1.34,.15,4.3,.15,'#504a43');
+   if(tall)B(-3,d,high+1.34,.15,4.3,.15,'#504a43');
    for(let t=0;t<=length;t+=2){
     const h=high+t*slope;
     B(t,d,h+.48,.09,1.09,.09,'#665d51');
@@ -2078,15 +2103,25 @@ function dalJump(){
     fixed(u,b,.16)
    }
   }
-  B(length/2,w/2+.83,mid-.2,4.3,.34,1.65,'#796b59')
+  if(length>20){
+   B(length/2,w/2+1.76,mid-.2,4.3,.34,1.65,'#796b59');
+   for(let j=-2;j<=2;j++)B(length/2+j,w/2+2.52,mid+.4,.1,1.4,.11,rail);
+   for(let j=0;j<5;j++)B(length/2,w/2+2.52,mid+.11+j*.2,4.3,.12,.13,rail)
+  }else{
+   const [u,b]=pt(-2,0);fixed(u,b,1.44);
+   B(-2,0,high,3.6,4.5,3.25,'#613832');
+   B(-2,0,high+2.3,4,.2,3.7,'#383d3c',.1);
+   for(let d of [-1,0,1])B(-.15,d,high+1.33,.14,1.03,.81,'#334759')
+  }
  }
  ramp(1844,6145,-.734,44,26,6.6,4.2);
  ramp(1861,6138,-.67,22,18,6.5,2.65);
+ ramp(1866,6143,-.67,20,11,4.5,1.96);
  // Training pitch on the Hellerstadvegen side.
  add(1900,3.415,6131,29,.05,17,'#489753');
  for(let X of [1887,1900,1913])add(X,3.45,6131,.1,.02,15,'#ecefe5');
  for(let d of [-1,1])add(1900,3.45,6131+7.5*d,26,.02,.11,'#ecefe5');
- for(let X of [1880,1915])for(let Z of [6123,6155]){
+ for(let X of [1880,1915])for(let Z of [6112,6155]){
   const Y=elev(X,Z);
   add(X,Y+7,Z,.15,14,.15,'#8a9292');fixed(X,Z,.11);
   for(let s of [-1,1])add(X+s*.56,Y+14,Z,1,.45,.46,'#d5d9df')
@@ -2590,7 +2625,15 @@ function beyondSouth(u,b){return u< -1064||u>(b>5580&&b<5980?2128:b>=3885?1926:1
 function elev(x,z){
  if(x>1920&&z>5550&&z<6020)return elev(1920,z)+(elev(1920,5770)-elev(1920,z))*clamp((x-1920)/35,0,1);
  let a=clamp((x/2212+.5)*512-.5,0,702.99),b=clamp((z/2228+.5)*512-.5,0,1790.99),i=(a|0)+704*(b|0);a%=1;b%=1;
- const terrain=((h[i]*(1-a)+h[i+1]*a)*(1-b)+(h[i+704]*(1-a)+h[i+705]*a)*b)*.1;
+ let terrain=((h[i]*(1-a)+h[i+1]*a)*(1-b)+(h[i+704]*(1-a)+h[i+705]*a)*b)*.1;
+ if(x>1840&&x<1890&&z>6108&&z<6152){
+  // Shape the bank beneath each wooden track, tapering into the sampled terrain.
+  for(const [u,b,a,l,H,end] of [[1844,6145,-.734,44,26,6.6],[1861,6138,-.67,22,18,6.5],[1866,6143,-.67,20,11,4.5]]){
+   const t=(x-u)*cos(a)+(z-b)*sin(a),d=(z-b)*cos(a)-(x-u)*sin(a);
+   const cut=clamp(min(t+5,l+7-t,6-abs(d))/3,0,1);
+   terrain-=cut*max(0,terrain-H-(end-H)*t/l+1.1)
+  }
+ }
  if(x>1876&&x<1928&&z>6109&&z<6152){
   const blend=clamp(min(x-1876,1928-x,z-6109,6152-z)/8,0,1);
   return terrain+(3.4-terrain)*blend
@@ -3157,8 +3200,12 @@ for(const [t,d,H] of [[162,51,8],[166,33,9],[145,87,8],[83,80,9],[73,36,7],[163,
  const [u,b]=moPoint(t,d);plant(u,b,H);DATA.canopy.push([u,b,H])
 }
 for(let i=0;i<26;i++){
- const u=1840+i*1.32,b=6149+.9*sin(i*7);
- plant(u,b,4+3*sin(i*5.5),i%4===0)
+ const u=1838+i*1.24,b=6149+1.35*sin(i*7);
+ if(abs(u-1843)>2)plant(u,b,7+3*sin(i*5.5),i%4===0)
+}
+for(let i=0;i<25;i++){
+ const u=1834+i*1.3,b=6139-.9*i+sin(i*5);
+ plant(u,b,9+4*sin(i*9),i%3===0)
 }
 finishTrees();
 
